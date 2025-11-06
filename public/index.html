@@ -105,6 +105,16 @@
             gap: 10px;
             padding: 10px 0;
             flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .quality-badge {
+            background: #10b981;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
         }
 
         .btn {
@@ -171,7 +181,9 @@
             <div class="controls">
                 <button class="btn btn-primary" onclick="connectVNC()">Connect to Browser</button>
                 <button class="btn btn-secondary" onclick="refreshBrowser()">Refresh Connection</button>
+                <button class="btn btn-secondary" onclick="toggleViewMode()">Enable Scrolling</button>
                 <button class="btn btn-secondary" onclick="toggleFullscreen()">Toggle Fullscreen</button>
+                <span class="quality-badge">🎨 Best Quality</span>
             </div>
             <iframe id="vnc-frame" src="about:blank" allow="clipboard-read; clipboard-write"></iframe>
         </div>
@@ -179,12 +191,14 @@
 
     <script>
         let connected = false;
+        let scrollingMode = false;
 
         function connectVNC() {
             const frame = document.getElementById('vnc-frame');
-            const vncUrl = '/novnc/vnc.html#autoconnect=1&path=websockify&resize=scale';
+            const vncUrl = '/novnc/vnc.html?autoconnect=1&path=websockify&resize=scale&quality=9&compression=0&reconnect=1';
             frame.src = vncUrl;
             connected = true;
+            scrollingMode = false;
             
             setTimeout(() => {
                 const btn = document.querySelector('.btn-primary');
@@ -200,6 +214,26 @@
             } else {
                 connectVNC();
             }
+        }
+
+        function toggleViewMode() {
+            const frame = document.getElementById('vnc-frame');
+            const btn = event.target;
+            
+            if (!scrollingMode) {
+                frame.src = '/novnc/vnc.html?autoconnect=1&path=websockify&resize=off&view_clip=1&quality=9&compression=0&reconnect=1';
+                btn.textContent = 'Disable Scrolling';
+                btn.style.background = '#667eea';
+                btn.style.color = 'white';
+                scrollingMode = true;
+            } else {
+                frame.src = '/novnc/vnc.html?autoconnect=1&path=websockify&resize=scale&quality=9&compression=0&reconnect=1';
+                btn.textContent = 'Enable Scrolling';
+                btn.style.background = '#e5e7eb';
+                btn.style.color = '#374151';
+                scrollingMode = false;
+            }
+            connected = true;
         }
 
         function toggleFullscreen() {

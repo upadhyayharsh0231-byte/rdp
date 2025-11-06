@@ -66,12 +66,24 @@ A cloud-based browser system that provides full interactive access to a real Chr
 - Full interactive browser control via VNC
 - No automation or headless mode - real browser instance
 - Mouse and keyboard support
-- Scalable display in browser window
+- **Best quality mode**: Maximum image quality (quality=9, compression=0)
+- **Dual view modes**: 
+  - Scaled mode (default): Fits browser to window
+  - Scrolling mode: Native resolution with scrollbars for scrolling
 - Fullscreen mode support
 - Auto-connect on page load
+- Auto-reconnect on connection drop
 - Connection refresh capability
 
+## Quality Settings
+- **JPEG Quality**: 9 (highest, 0-9 range)
+- **Compression**: 0 (no compression for best quality)
+- **Reconnect**: Enabled for automatic recovery
+
 ## Recent Changes
+- 2025-11-06: Added best quality settings (quality=9, compression=0)
+- 2025-11-06: Added scrolling mode toggle for native resolution viewing
+- 2025-11-06: Fixed Chromium profile lock issue by using temporary profile
 - 2025-11-06: Initial project setup with VNC-based cloud browser implementation
 
 ## User Preferences
