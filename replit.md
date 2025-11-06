@@ -46,6 +46,7 @@ A cloud-based browser system that provides full interactive access to a real Chr
 - Chromium with flags: --no-sandbox, --disable-dev-shm-usage, --disable-gpu
 - Maximized window mode
 - No first-run wizard
+- **Persistent profile**: Stored in ~/cloud-browser-data (logins, cookies, history saved forever)
 
 ## How It Works
 
@@ -81,9 +82,10 @@ A cloud-based browser system that provides full interactive access to a real Chr
 - **Reconnect**: Enabled for automatic recovery
 
 ## Recent Changes
+- 2025-11-06: **Enabled persistent logins** - All logins, cookies, and browsing data now saved permanently in ~/cloud-browser-data
 - 2025-11-06: Added best quality settings (quality=9, compression=0)
 - 2025-11-06: Added scrolling mode toggle for native resolution viewing
-- 2025-11-06: Fixed Chromium profile lock issue by using temporary profile
+- 2025-11-06: Fixed Chromium profile lock issue
 - 2025-11-06: Initial project setup with VNC-based cloud browser implementation
 
 ## User Preferences

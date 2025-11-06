@@ -13,11 +13,15 @@ pkill -f chromium 2>/dev/null
 
 sleep 1
 
-echo "Cleaning up Chromium profile locks..."
-rm -rf ~/.config/chromium/Singleton* 2>/dev/null
-rm -rf /home/runner/workspace/.config/chromium/Singleton* 2>/dev/null
-rm -rf /tmp/chromium-profile 2>/dev/null
-mkdir -p /tmp/chromium-profile
+PROFILE_DIR="$HOME/cloud-browser-data"
+
+echo "Setting up permanent browser profile..."
+mkdir -p "$PROFILE_DIR"
+
+echo "Cleaning up only lock files (keeping login data)..."
+rm -rf "$PROFILE_DIR/SingletonLock" 2>/dev/null
+rm -rf "$PROFILE_DIR/SingletonSocket" 2>/dev/null
+rm -rf "$PROFILE_DIR/SingletonCookie" 2>/dev/null
 
 echo "Starting virtual display :$DISPLAY_NUM..."
 Xvfb :$DISPLAY_NUM -screen 0 ${RESOLUTION}x24 -ac -nolisten tcp &
@@ -31,8 +35,8 @@ x11vnc -display :$DISPLAY_NUM -forever -shared -rfbport $VNC_PORT -nopw -bg -o /
 
 sleep 2
 
-echo "Starting Chromium browser..."
-chromium --user-data-dir=/tmp/chromium-profile --no-sandbox --disable-dev-shm-usage --disable-gpu --window-size=1920,1080 --no-first-run --start-maximized &
+echo "Starting Chromium browser with permanent profile..."
+chromium --user-data-dir="$PROFILE_DIR" --no-sandbox --disable-dev-shm-usage --disable-gpu --window-size=1920,1080 --no-first-run --start-maximized &
 
 echo "VNC server ready on port $VNC_PORT"
 echo "Display: $DISPLAY"
