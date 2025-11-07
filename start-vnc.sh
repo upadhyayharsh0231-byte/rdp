@@ -30,8 +30,18 @@ export DISPLAY=:$DISPLAY_NUM
 
 sleep 2
 
-echo "Starting x11vnc on port $VNC_PORT..."
-x11vnc -display :$DISPLAY_NUM -forever -shared -rfbport $VNC_PORT -nopw -bg -o /tmp/x11vnc.log
+echo "Starting x11vnc on port $VNC_PORT with optimized settings..."
+x11vnc -display :$DISPLAY_NUM -forever -shared -rfbport $VNC_PORT -nopw -bg -o /tmp/x11vnc.log \
+  -progressive 1 \
+  -ncache 10 \
+  -ncache_cr \
+  -speeds modem \
+  -wait 20 \
+  -defer 20 \
+  -framerate 30 \
+  -wireframe \
+  -scrollcopyrect always \
+  -pointer_mode 2
 
 sleep 2
 

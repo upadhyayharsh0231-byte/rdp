@@ -85,18 +85,42 @@ console.log('WebSocket server configured on path /websockify');
 wss.on('connection', (ws) => {
   console.log('New WebSocket connection for VNC');
   
+  let messageQueue = [];
+  let flushTimer = null;
+  
   const vncSocket = net.createConnection({
     host: VNC_HOST,
     port: VNC_PORT
   });
 
+  vncSocket.setNoDelay(true);
+
   vncSocket.on('connect', () => {
     console.log('Connected to VNC server');
   });
 
+  const flushMessages = () => {
+    if (messageQueue.length > 0 && ws.readyState === WebSocket.OPEN) {
+      const combined = Buffer.concat(messageQueue);
+      ws.send(combined, { binary: true });
+      messageQueue = [];
+    }
+    flushTimer = null;
+  };
+
   vncSocket.on('data', (data) => {
     if (ws.readyState === WebSocket.OPEN) {
-      ws.send(data, { binary: true });
+      messageQueue.push(data);
+      
+      if (messageQueue.length >= 5 || data.length > 8192) {
+        if (flushTimer) {
+          clearTimeout(flushTimer);
+          flushTimer = null;
+        }
+        flushMessages();
+      } else if (!flushTimer) {
+        flushTimer = setTimeout(flushMessages, 16);
+      }
     }
   });
 
@@ -106,21 +130,25 @@ wss.on('connection', (ws) => {
 
   ws.on('close', () => {
     console.log('WebSocket connection closed');
+    if (flushTimer) clearTimeout(flushTimer);
     vncSocket.end();
   });
 
   vncSocket.on('close', () => {
     console.log('VNC connection closed');
+    if (flushTimer) clearTimeout(flushTimer);
     ws.close();
   });
 
   vncSocket.on('error', (err) => {
     console.error('VNC socket error:', err.message);
+    if (flushTimer) clearTimeout(flushTimer);
     ws.close();
   });
 
   ws.on('error', (err) => {
     console.error('WebSocket error:', err.message);
+    if (flushTimer) clearTimeout(flushTimer);
     vncSocket.end();
   });
 });

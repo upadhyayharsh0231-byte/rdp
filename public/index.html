@@ -138,6 +138,37 @@
             font-weight: 600;
         }
 
+        .quality-selector {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            background: #f3f4f6;
+            padding: 5px;
+            border-radius: 8px;
+        }
+
+        .quality-option {
+            background: white;
+            color: #374151;
+            border: 2px solid #e5e7eb;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .quality-option:hover {
+            border-color: #667eea;
+        }
+
+        .quality-option.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
         .btn {
             padding: 10px 20px;
             border: none;
@@ -260,7 +291,11 @@
                     <button class="btn-scroll" onclick="scrollUp()" title="Scroll Up">▲</button>
                     <button class="btn-scroll" onclick="scrollDown()" title="Scroll Down">▼</button>
                 </div>
-                <span class="quality-badge">🎨 Best Quality</span>
+                <div class="quality-selector">
+                    <button class="quality-option" onclick="setQuality('low')" title="Lowest bandwidth usage">💾 Low</button>
+                    <button class="quality-option active" onclick="setQuality('medium')" title="Balanced quality and bandwidth">⚖️ Balanced</button>
+                    <button class="quality-option" onclick="setQuality('high')" title="Best quality, highest bandwidth">🎨 High</button>
+                </div>
             </div>
             <iframe id="vnc-frame" src="about:blank" allow="clipboard-read; clipboard-write"></iframe>
         </div>
@@ -269,10 +304,35 @@
     <script>
         let connected = false;
         let scrollingMode = false;
+        let currentQuality = 'medium';
+        
+        const qualitySettings = {
+            low: { quality: 2, compression: 9, label: '💾 Low Bandwidth' },
+            medium: { quality: 6, compression: 6, label: '⚖️ Balanced' },
+            high: { quality: 9, compression: 0, label: '🎨 High Quality' }
+        };
+
+        function setQuality(level) {
+            currentQuality = level;
+            
+            document.querySelectorAll('.quality-option').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            if (connected) {
+                const settings = qualitySettings[level];
+                const frame = document.getElementById('vnc-frame');
+                const resize = scrollingMode ? 'off' : 'scale';
+                const viewClip = scrollingMode ? '&view_clip=1' : '';
+                frame.src = `/novnc/vnc.html?autoconnect=1&path=websockify&resize=${resize}${viewClip}&quality=${settings.quality}&compression=${settings.compression}&reconnect=1`;
+            }
+        }
 
         function connectVNC() {
             const frame = document.getElementById('vnc-frame');
-            const vncUrl = '/novnc/vnc.html?autoconnect=1&path=websockify&resize=scale&quality=9&compression=0&reconnect=1';
+            const settings = qualitySettings[currentQuality];
+            const vncUrl = `/novnc/vnc.html?autoconnect=1&path=websockify&resize=scale&quality=${settings.quality}&compression=${settings.compression}&reconnect=1`;
             frame.src = vncUrl;
             connected = true;
             scrollingMode = false;
@@ -296,15 +356,16 @@
         function toggleViewMode() {
             const frame = document.getElementById('vnc-frame');
             const btn = event.target;
+            const settings = qualitySettings[currentQuality];
             
             if (!scrollingMode) {
-                frame.src = '/novnc/vnc.html?autoconnect=1&path=websockify&resize=off&view_clip=1&quality=9&compression=0&reconnect=1';
+                frame.src = `/novnc/vnc.html?autoconnect=1&path=websockify&resize=off&view_clip=1&quality=${settings.quality}&compression=${settings.compression}&reconnect=1`;
                 btn.textContent = 'Disable Scrolling';
                 btn.style.background = '#667eea';
                 btn.style.color = 'white';
                 scrollingMode = true;
             } else {
-                frame.src = '/novnc/vnc.html?autoconnect=1&path=websockify&resize=scale&quality=9&compression=0&reconnect=1';
+                frame.src = `/novnc/vnc.html?autoconnect=1&path=websockify&resize=scale&quality=${settings.quality}&compression=${settings.compression}&reconnect=1`;
                 btn.textContent = 'Enable Scrolling';
                 btn.style.background = '#e5e7eb';
                 btn.style.color = '#374151';
