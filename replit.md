@@ -12,6 +12,7 @@ A cloud-based browser system that provides full interactive access to a real Chr
 4. **WebSocket Proxy**: Bridges VNC protocol to WebSockets for web access
 5. **noVNC Client**: Web-based VNC viewer embedded in the interface
 6. **Express Server**: Hosts the web interface and static files
+7. **Profile Manager**: Manages browser profiles, snapshots, and session persistence
 
 ### Technology Stack
 - **Backend**: Node.js with Express
@@ -20,17 +21,25 @@ A cloud-based browser system that provides full interactive access to a real Chr
 - **Browser**: Chromium
 - **Client**: noVNC (HTML5 VNC client)
 - **WebSocket**: ws library for WebSocket-to-VNC proxy
+- **Database**: SQLite (better-sqlite3) for profile metadata
+- **Archive**: archiver/unzipper for snapshot compression
+- **Session Management**: Profile Manager with encryption
 
 ## Project Structure
 ```
 /
 ├── server.js                 # Main Express server
+├── ProfileManager.js         # Profile and snapshot management service
 ├── websockify-proxy.js       # WebSocket-to-VNC proxy
 ├── start-vnc.sh             # VNC and browser startup script
 ├── package.json             # Node.js dependencies
+├── routes/
+│   └── profiles.js          # REST API routes for profile management
 ├── public/
-│   └── index.html           # Web interface
-└── novnc/                   # noVNC client library
+│   ├── index.html           # Main browser interface
+│   └── manager.html         # Profile management dashboard
+├── novnc/                   # noVNC client library
+└── PROFILE_MANAGER_GUIDE.md # Profile Manager documentation
 ```
 
 ## Configuration
@@ -64,6 +73,8 @@ A cloud-based browser system that provides full interactive access to a real Chr
    - User sees and controls real browser in real-time
 
 ## Features
+
+### Browser Features
 - Full interactive browser control via VNC
 - No automation or headless mode - real browser instance
 - Mouse and keyboard support
@@ -76,12 +87,31 @@ A cloud-based browser system that provides full interactive access to a real Chr
 - Auto-reconnect on connection drop
 - Connection refresh capability
 
+### Profile & Session Management
+- **Save & Restore Sessions**: Capture complete browser state including cookies, storage, tabs, and logins
+- **Multiple Profiles**: Create and manage different browser profiles for different use cases
+- **Snapshots**: Create point-in-time backups of browser state
+- **OAuth Persistence**: Automatically save login states for Google, Discord, and all websites
+- **Export & Import**: Download and upload profile snapshots for backup/transfer
+- **Encryption**: AES-256-CBC encryption for all stored credentials and snapshots
+- **Profile Manager UI**: Web-based dashboard for managing profiles and snapshots
+- **REST API**: Programmatic access to profile management features
+
 ## Quality Settings
 - **JPEG Quality**: 9 (highest, 0-9 range)
 - **Compression**: 0 (no compression for best quality)
 - **Reconnect**: Enabled for automatic recovery
 
 ## Recent Changes
+- 2025-11-07: **Added Profile & Session Manager** - Complete system for saving, restoring, and managing browser sessions
+  - ProfileManager service with SQLite database
+  - REST API for profile operations
+  - Profile Manager web dashboard at /manager.html
+  - Support for creating profiles and snapshots
+  - Snapshot restore with browser restart coordination
+  - Export/import functionality
+  - Encrypted OAuth credential storage
+  - Save current session feature
 - 2025-11-06: **Enabled persistent logins** - All logins, cookies, and browsing data now saved permanently in ~/cloud-browser-data
 - 2025-11-06: Added best quality settings (quality=9, compression=0)
 - 2025-11-06: Added scrolling mode toggle for native resolution viewing
