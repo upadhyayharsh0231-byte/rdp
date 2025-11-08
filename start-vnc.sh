@@ -39,7 +39,18 @@ x11vnc -display :$DISPLAY_NUM -forever -shared -rfbport $VNC_PORT -nopw -bg -o /
 sleep 2
 
 echo "Starting Chromium browser with permanent profile..."
-chromium --user-data-dir="$PROFILE_DIR" --no-sandbox --disable-dev-shm-usage --disable-gpu --window-size=1280,720 --no-first-run --start-maximized "https://www.google.com" &
+chromium --user-data-dir="$PROFILE_DIR" \
+  --no-sandbox \
+  --disable-dev-shm-usage \
+  --disable-gpu \
+  --window-size=1280,720 \
+  --no-first-run \
+  --start-maximized \
+  --enable-features=NetworkService,NetworkServiceInProcess \
+  --disable-features=RendererCodeIntegrity \
+  --disable-session-crashed-bubble \
+  --restore-last-session \
+  "https://www.google.com" &
 
 echo "VNC server ready on port $VNC_PORT"
 echo "Display: $DISPLAY"

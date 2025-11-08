@@ -4,7 +4,7 @@ expertMode = true
 
 [nix]
 channel = "stable-25_05"
-packages = ["xorg.xorgserver", "xorg.xauth", "x11vnc", "xvfb-run", "chromium"]
+packages = ["xorg.xorgserver", "xorg.xauth", "x11vnc", "xvfb-run", "chromium", "xdotool"]
 
 [workflows]
 runButton = "Project"

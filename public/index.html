@@ -389,35 +389,19 @@
         }
 
         function scrollUp() {
-            const frame = document.getElementById('vnc-frame');
-            if (frame && frame.contentWindow) {
-                try {
-                    const rfb = frame.contentWindow.UI?.rfb;
-                    if (rfb) {
-                        // Send Page Up key event
-                        rfb.sendKey(0xFF55, 'PageUp', true);  // key down
-                        setTimeout(() => rfb.sendKey(0xFF55, 'PageUp', false), 50); // key up
-                    }
-                } catch (e) {
-                    console.log('Scroll up attempted');
-                }
-            }
+            fetch('/api/send-key', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ key: 'Page_Up' })
+            }).catch(err => console.error('Scroll up failed:', err));
         }
 
         function scrollDown() {
-            const frame = document.getElementById('vnc-frame');
-            if (frame && frame.contentWindow) {
-                try {
-                    const rfb = frame.contentWindow.UI?.rfb;
-                    if (rfb) {
-                        // Send Page Down key event
-                        rfb.sendKey(0xFF56, 'PageDown', true);  // key down
-                        setTimeout(() => rfb.sendKey(0xFF56, 'PageDown', false), 50); // key up
-                    }
-                } catch (e) {
-                    console.log('Scroll down attempted');
-                }
-            }
+            fetch('/api/send-key', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ key: 'Page_Down' })
+            }).catch(err => console.error('Scroll down failed:', err));
         }
 
         function toggleAutoScroll() {

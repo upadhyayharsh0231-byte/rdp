@@ -73,6 +73,25 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', message: 'Cloud Browser is running' });
 });
 
+app.post('/api/send-key', (req, res) => {
+  const { key } = req.body;
+  
+  if (!key) {
+    return res.status(400).json({ error: 'Key parameter required' });
+  }
+  
+  const { exec } = require('child_process');
+  const display = process.env.DISPLAY || ':99';
+  
+  exec(`DISPLAY=${display} xdotool key ${key}`, (error, stdout, stderr) => {
+    if (error) {
+      console.error('Error sending key:', error);
+      return res.status(500).json({ error: 'Failed to send key', details: error.message });
+    }
+    res.json({ success: true, key });
+  });
+});
+
 const server = http.createServer(app);
 
 const wss = new WebSocket.Server({ 
