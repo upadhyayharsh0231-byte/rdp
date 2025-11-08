@@ -290,6 +290,7 @@
                     <span class="scroll-label">Scroll:</span>
                     <button class="btn-scroll" onclick="scrollUp()" title="Scroll Up">▲</button>
                     <button class="btn-scroll" onclick="scrollDown()" title="Scroll Down">▼</button>
+                    <button class="btn btn-secondary" onclick="toggleAutoScroll()" id="auto-scroll-btn" style="margin-left: 10px;">Keep Scrolling ⬇️</button>
                 </div>
                 <div class="quality-selector">
                     <button class="quality-option" onclick="setQuality('low')" title="Lowest bandwidth usage">💾 Low</button>
@@ -305,6 +306,8 @@
         let connected = false;
         let scrollingMode = false;
         let currentQuality = 'medium';
+        let autoScrollInterval = null;
+        let autoScrolling = false;
         
         const qualitySettings = {
             low: { quality: 2, compression: 9, label: '💾 Low Bandwidth' },
@@ -389,9 +392,14 @@
             const frame = document.getElementById('vnc-frame');
             if (frame && frame.contentWindow) {
                 try {
-                    frame.contentWindow.postMessage({ type: 'sendKey', key: 'PageUp' }, '*');
+                    const rfb = frame.contentWindow.UI?.rfb;
+                    if (rfb) {
+                        // Send Page Up key event
+                        rfb.sendKey(0xFF55, 'PageUp', true);  // key down
+                        setTimeout(() => rfb.sendKey(0xFF55, 'PageUp', false), 50); // key up
+                    }
                 } catch (e) {
-                    console.log('Scroll up - using Page Up key');
+                    console.log('Scroll up attempted');
                 }
             }
         }
@@ -400,9 +408,40 @@
             const frame = document.getElementById('vnc-frame');
             if (frame && frame.contentWindow) {
                 try {
-                    frame.contentWindow.postMessage({ type: 'sendKey', key: 'PageDown' }, '*');
+                    const rfb = frame.contentWindow.UI?.rfb;
+                    if (rfb) {
+                        // Send Page Down key event
+                        rfb.sendKey(0xFF56, 'PageDown', true);  // key down
+                        setTimeout(() => rfb.sendKey(0xFF56, 'PageDown', false), 50); // key up
+                    }
                 } catch (e) {
-                    console.log('Scroll down - using Page Down key');
+                    console.log('Scroll down attempted');
+                }
+            }
+        }
+
+        function toggleAutoScroll() {
+            const btn = document.getElementById('auto-scroll-btn');
+            
+            if (!autoScrolling) {
+                autoScrolling = true;
+                btn.textContent = 'Stop Scrolling ⏸️';
+                btn.style.background = '#ef4444';
+                btn.style.color = 'white';
+                
+                // Scroll down every 500ms
+                autoScrollInterval = setInterval(() => {
+                    scrollDown();
+                }, 500);
+            } else {
+                autoScrolling = false;
+                btn.textContent = 'Keep Scrolling ⬇️';
+                btn.style.background = '#e5e7eb';
+                btn.style.color = '#374151';
+                
+                if (autoScrollInterval) {
+                    clearInterval(autoScrollInterval);
+                    autoScrollInterval = null;
                 }
             }
         }
