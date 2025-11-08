@@ -38,7 +38,6 @@ x11vnc -display :$DISPLAY_NUM -forever -shared -rfbport $VNC_PORT -nopw -bg -o /
   -speeds modem \
   -wait 20 \
   -defer 20 \
-  -framerate 30 \
   -wireframe \
   -scrollcopyrect always \
   -pointer_mode 2
