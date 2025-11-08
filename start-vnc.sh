@@ -2,7 +2,7 @@
 
 DISPLAY_NUM=99
 VNC_PORT=5900
-RESOLUTION="1920x1080"
+RESOLUTION="1280x720"
 
 rm -f /tmp/.X${DISPLAY_NUM}-lock 2>/dev/null
 rm -f /tmp/.X11-unix/X${DISPLAY_NUM} 2>/dev/null
@@ -32,20 +32,14 @@ sleep 2
 
 echo "Starting x11vnc on port $VNC_PORT with optimized settings..."
 x11vnc -display :$DISPLAY_NUM -forever -shared -rfbport $VNC_PORT -nopw -bg -o /tmp/x11vnc.log \
-  -progressive 1 \
-  -ncache 10 \
-  -ncache_cr \
-  -speeds modem \
-  -wait 20 \
-  -defer 20 \
-  -wireframe \
-  -scrollcopyrect always \
-  -pointer_mode 2
+  -wait 10 \
+  -defer 10 \
+  -threads
 
 sleep 2
 
 echo "Starting Chromium browser with permanent profile..."
-chromium --user-data-dir="$PROFILE_DIR" --no-sandbox --disable-dev-shm-usage --disable-gpu --window-size=1920,1080 --no-first-run --start-maximized &
+chromium --user-data-dir="$PROFILE_DIR" --no-sandbox --disable-dev-shm-usage --disable-gpu --window-size=1280,720 --no-first-run --start-maximized "https://www.google.com" &
 
 echo "VNC server ready on port $VNC_PORT"
 echo "Display: $DISPLAY"
