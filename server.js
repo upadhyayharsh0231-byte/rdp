@@ -5,8 +5,11 @@ const { spawn } = require('child_process');
 const WebSocket = require('ws');
 const net = require('net');
 const ProfileManager = require('./ProfileManager');
+const StorageManager = require('./server/StorageManager');
+const EnhancedProfileManager = require('./server/EnhancedProfileManager');
 const AuthManager = require('./middleware/auth');
 const createProfileRoutes = require('./routes/profiles');
+const createStorageRoutes = require('./routes/storage');
 
 const app = express();
 const PORT = 5000;
@@ -18,19 +21,54 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.static('public'));
 app.use('/novnc', express.static('novnc'));
 
+// Initialize the advanced storage system
+const storageManager = new StorageManager({
+  objectStorage: {
+    compressionLevel: 9,
+    enableDeduplication: true
+  },
+  cache: {
+    maxMemoryMB: 200,
+    defaultTTL: 3600000
+  }
+});
+
+// Use enhanced profile manager with new storage backend
+const enhancedProfileManager = new EnhancedProfileManager(storageManager);
+
+// Keep legacy ProfileManager for backwards compatibility if needed
 const profileManager = new ProfileManager();
 const authManager = new AuthManager();
 
+console.log('🚀 Initializing Cloud Browser with Advanced Storage System...');
+console.log('   ✨ Features:');
+console.log('   - PostgreSQL database with optimized indexes');
+console.log('   - Multi-tier object storage (hot/warm/cold)');
+console.log('   - Intelligent caching layer');
+console.log('   - Data compression & deduplication');
+console.log('   - Automatic backups & recovery');
+console.log('   - Storage analytics & monitoring');
+console.log('   - Auto-tiering based on access patterns');
+
 Promise.all([
+  storageManager.initialize(),
+  enhancedProfileManager.initialize(),
   profileManager.initialize(),
   authManager.initialize()
 ]).then(() => {
-  console.log('Profile Manager and Auth Manager ready');
+  console.log('✅ All systems initialized and ready');
+  console.log('📊 Storage Dashboard: http://localhost:5000/storage-dashboard.html?api_key=' + authManager.apiKey);
 }).catch(err => {
-  console.error('Failed to initialize managers:', err);
+  console.error('❌ Failed to initialize:', err);
+  process.exit(1);
 });
 
-app.use('/api', authManager.middleware(), createProfileRoutes(profileManager));
+// API Routes - Use new enhanced storage system as primary
+app.use('/api/profiles', authManager.middleware(), createProfileRoutes(enhancedProfileManager));
+app.use('/api/storage', authManager.middleware(), createStorageRoutes(storageManager));
+
+// Legacy profile API (keep for backwards compatibility)
+app.use('/api/v1/profiles', authManager.middleware(), createProfileRoutes(profileManager));
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
@@ -58,6 +96,39 @@ app.get('/manager.html', (req, res) => {
   const fs = require('fs');
   const managerPath = path.join(__dirname, 'manager.html');
   let html = fs.readFileSync(managerPath, 'utf8');
+  
+  html = html.replace(
+    "let apiKey = '';",
+    `let apiKey = '${authManager.apiKey}';`
+  );
+  
+  res.setHeader('Content-Type', 'text/html');
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.send(html);
+});
+
+app.get('/storage-dashboard.html', (req, res) => {
+  const apiKeyFromHeader = req.get('X-API-Key');
+  const apiKeyFromQuery = req.query.api_key;
+  
+  if (!authManager.validateApiKey(apiKeyFromHeader) && !authManager.validateApiKey(apiKeyFromQuery)) {
+    return res.status(401).send(`
+      <!DOCTYPE html>
+      <html>
+      <head><title>Unauthorized</title></head>
+      <body style="font-family: sans-serif; padding: 40px; text-align: center;">
+        <h1>🔒 Authentication Required</h1>
+        <p>Please provide your API key to access the Storage Dashboard.</p>
+        <p style="margin-top: 30px;">Add <code>?api_key=YOUR_KEY</code> to the URL</p>
+        <p style="color: #666; margin-top: 20px;">Check the server console logs for your API key.</p>
+      </body>
+      </html>
+    `);
+  }
+  
+  const fs = require('fs');
+  const dashboardPath = path.join(__dirname, 'public', 'storage-dashboard.html');
+  let html = fs.readFileSync(dashboardPath, 'utf8');
   
   html = html.replace(
     "let apiKey = '';",
