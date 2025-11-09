@@ -7,9 +7,11 @@ const net = require('net');
 const ProfileManager = require('./ProfileManager');
 const StorageManager = require('./server/StorageManager');
 const EnhancedProfileManager = require('./server/EnhancedProfileManager');
+const AutoSaveManager = require('./server/AutoSaveManager');
 const AuthManager = require('./middleware/auth');
 const createProfileRoutes = require('./routes/profiles');
 const createStorageRoutes = require('./routes/storage');
+const createAutoSaveRoutes = require('./routes/autosave');
 
 const app = express();
 const PORT = 5000;
@@ -36,6 +38,12 @@ const storageManager = new StorageManager({
 // Use enhanced profile manager with new storage backend
 const enhancedProfileManager = new EnhancedProfileManager(storageManager);
 
+// Auto-Save Memory System - Continuous automatic backup
+const autoSaveManager = new AutoSaveManager(enhancedProfileManager, {
+  autoSaveInterval: 5 * 60 * 1000, // 5 minutes
+  maxAutoSaves: 100 // Keep last 100 auto-saves
+});
+
 // Keep legacy ProfileManager for backwards compatibility if needed
 const profileManager = new ProfileManager();
 const authManager = new AuthManager();
@@ -49,15 +57,25 @@ console.log('   - Data compression & deduplication');
 console.log('   - Automatic backups & recovery');
 console.log('   - Storage analytics & monitoring');
 console.log('   - Auto-tiering based on access patterns');
+console.log('   - Auto-Save Memory System (continuous browser data backup)');
 
 Promise.all([
   storageManager.initialize(),
   enhancedProfileManager.initialize(),
+  autoSaveManager.initialize(),
   profileManager.initialize(),
   authManager.initialize()
 ]).then(() => {
   console.log('✅ All systems initialized and ready');
   console.log('📊 Storage Dashboard: http://localhost:5000/storage-dashboard.html?api_key=' + authManager.apiKey);
+  console.log('🤖 Auto-Save Dashboard: http://localhost:5000/autosave-dashboard.html?api_key=' + authManager.apiKey);
+  
+  // Start the Auto-Save Memory System
+  autoSaveManager.start().then(() => {
+    console.log('🚀 Auto-Save Memory System started successfully!');
+  }).catch(err => {
+    console.error('⚠️  Failed to start auto-save system:', err);
+  });
 }).catch(err => {
   console.error('❌ Failed to initialize:', err);
   process.exit(1);
@@ -66,6 +84,7 @@ Promise.all([
 // API Routes - Use new enhanced storage system as primary
 app.use('/api/profiles', authManager.middleware(), createProfileRoutes(enhancedProfileManager));
 app.use('/api/storage', authManager.middleware(), createStorageRoutes(storageManager));
+app.use('/api/autosave', authManager.middleware(), createAutoSaveRoutes(autoSaveManager));
 
 // Legacy profile API (keep for backwards compatibility)
 app.use('/api/v1/profiles', authManager.middleware(), createProfileRoutes(profileManager));
@@ -128,6 +147,39 @@ app.get('/storage-dashboard.html', (req, res) => {
   
   const fs = require('fs');
   const dashboardPath = path.join(__dirname, 'public', 'storage-dashboard.html');
+  let html = fs.readFileSync(dashboardPath, 'utf8');
+  
+  html = html.replace(
+    "let apiKey = '';",
+    `let apiKey = '${authManager.apiKey}';`
+  );
+  
+  res.setHeader('Content-Type', 'text/html');
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.send(html);
+});
+
+app.get('/autosave-dashboard.html', (req, res) => {
+  const apiKeyFromHeader = req.get('X-API-Key');
+  const apiKeyFromQuery = req.query.api_key;
+  
+  if (!authManager.validateApiKey(apiKeyFromHeader) && !authManager.validateApiKey(apiKeyFromQuery)) {
+    return res.status(401).send(`
+      <!DOCTYPE html>
+      <html>
+      <head><title>Unauthorized</title></head>
+      <body style="font-family: sans-serif; padding: 40px; text-align: center;">
+        <h1>🔒 Authentication Required</h1>
+        <p>Please provide your API key to access the Auto-Save Dashboard.</p>
+        <p style="margin-top: 30px;">Add <code>?api_key=YOUR_KEY</code> to the URL</p>
+        <p style="color: #666; margin-top: 20px;">Check the server console logs for your API key.</p>
+      </body>
+      </html>
+    `);
+  }
+  
+  const fs = require('fs');
+  const dashboardPath = path.join(__dirname, 'public', 'autosave-dashboard.html');
   let html = fs.readFileSync(dashboardPath, 'utf8');
   
   html = html.replace(
