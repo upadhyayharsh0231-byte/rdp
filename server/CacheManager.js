@@ -33,7 +33,7 @@ class CacheManager {
   async loadHotCache() {
     try {
       // Load top 100 most accessed cache entries
-      const hotEntries = await db
+      const hotEntries = await getDb()
         .select()
         .from(cacheEntries)
         .where(sql`${cacheEntries.expiresAt} > NOW()`)

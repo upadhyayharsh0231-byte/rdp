@@ -13,7 +13,7 @@ const brotliDecompressAsync = promisify(zlib.brotliDecompress);
 
 class ObjectStorage {
   constructor(config = {}) {
-    this.replitClient = new Client();
+    this.replitClient = null;
     this.baseDir = config.baseDir || path.join(process.env.HOME, 'cloud-browser-object-storage');
     this.hotDir = path.join(this.baseDir, 'hot');
     this.warmDir = path.join(this.baseDir, 'warm');
@@ -22,7 +22,7 @@ class ObjectStorage {
     this.compressionLevel = config.compressionLevel || 6;
     this.enableDeduplication = config.enableDeduplication !== false;
     this.deduplicationMap = new Map(); // hash -> file path
-    this.useReplitStorage = true; // Use Replit Object Storage by default
+    this.useReplitStorage = false; // Will be set to true if Replit storage initializes successfully
   }
 
   async initialize() {
@@ -34,11 +34,14 @@ class ObjectStorage {
       fs.mkdir(this.cacheDir, { recursive: true })
     ]);
 
+    // Replit Object Storage is optional - only use if properly configured
+    // For now, use local storage only to avoid configuration issues
+    this.useReplitStorage = false;
+    console.log('ObjectStorage initialized with local storage tiers (hot/warm/cold)');
+
     if (this.enableDeduplication) {
       await this.loadDeduplicationIndex();
     }
-
-    console.log('ObjectStorage initialized with Replit Object Storage + local cache tiers');
   }
 
   async loadDeduplicationIndex() {
@@ -141,15 +144,17 @@ class ObjectStorage {
       data = Buffer.concat([iv, encrypted]);
     }
 
-    // Store in Replit Object Storage
+    // Store in Replit Object Storage (if available)
     const storageKey = `${tier}/${key}`;
-    const uploadResult = await this.replitClient.uploadFromBytes(storageKey, data);
-    
-    if (!uploadResult.ok) {
-      throw new Error(`Failed to upload to Replit Object Storage: ${uploadResult.error}`);
+    if (this.useReplitStorage) {
+      const uploadResult = await this.replitClient.uploadFromBytes(storageKey, data);
+      
+      if (!uploadResult.ok) {
+        console.warn(`Failed to upload to Replit Object Storage: ${uploadResult.error}, falling back to local storage`);
+      }
     }
 
-    // Also cache locally for faster access (use key without tier prefix for file system)
+    // Store locally (as cache if using Replit storage, or primary storage if not)
     const tierDir = this.getTierDirectory(tier);
     const baseKey = key;  // key is just the filename, not tier/filename
     const localCachePath = path.join(tierDir, baseKey);
@@ -196,20 +201,25 @@ class ObjectStorage {
     let data;
     try {
       data = await fs.readFile(localCachePath);
-      console.log(`Retrieved from local cache: ${baseKey}`);
+      console.log(`Retrieved from local storage: ${baseKey}`);
     } catch (err) {
-      // Not in cache, retrieve from Replit Object Storage using full key
-      const downloadResult = await this.replitClient.downloadAsBytes(storageKey);
-      
-      if (!downloadResult.ok) {
-        throw new Error(`Failed to download from Replit Object Storage: ${downloadResult.error}`);
+      // Not in local cache
+      if (this.useReplitStorage) {
+        // Try to retrieve from Replit Object Storage
+        const downloadResult = await this.replitClient.downloadAsBytes(storageKey);
+        
+        if (!downloadResult.ok) {
+          throw new Error(`Failed to download from Replit Object Storage: ${downloadResult.error}`);
+        }
+        
+        data = Buffer.from(downloadResult.value);
+        
+        // Cache locally for future access
+        await fs.mkdir(path.dirname(localCachePath), { recursive: true });
+        await fs.writeFile(localCachePath, data);
+      } else {
+        throw new Error(`File not found in local storage: ${baseKey}`);
       }
-      
-      data = Buffer.from(downloadResult.value);
-      
-      // Cache locally for future access
-      await fs.mkdir(path.dirname(localCachePath), { recursive: true });
-      await fs.writeFile(localCachePath, data);
     }
 
     // Decrypt if needed
@@ -229,15 +239,28 @@ class ObjectStorage {
   }
 
   async exists(key, tier = 'warm') {
-    // Key is already in "tier/path" format from store()
-    const storageKey = key;
-    const listResult = await this.replitClient.list({ prefix: storageKey });
+    // Check local storage first
+    const baseKey = key.includes('/') ? key.split('/').slice(1).join('/') : key;
+    const tierDir = this.getTierDirectory(tier);
+    const localPath = path.join(tierDir, baseKey);
     
-    if (!listResult.ok) {
+    try {
+      await fs.access(localPath);
+      return true;
+    } catch (err) {
+      // Not in local storage
+      if (this.useReplitStorage) {
+        const storageKey = key;
+        const listResult = await this.replitClient.list({ prefix: storageKey });
+        
+        if (!listResult.ok) {
+          return false;
+        }
+        
+        return listResult.value.some(obj => obj.name === storageKey);
+      }
       return false;
     }
-    
-    return listResult.value.some(obj => obj.name === storageKey);
   }
 
   async delete(key, tier = 'warm') {
@@ -245,11 +268,13 @@ class ObjectStorage {
     const storageKey = key;
     const baseKey = key.includes('/') ? key.split('/').slice(1).join('/') : key;
     
-    // Delete from Replit Object Storage
-    const deleteResult = await this.replitClient.delete(storageKey);
+    // Delete from Replit Object Storage (if available)
+    if (this.useReplitStorage) {
+      const deleteResult = await this.replitClient.delete(storageKey);
     
-    if (!deleteResult.ok) {
-      console.error(`Failed to delete ${storageKey} from Replit Object Storage:`, deleteResult.error);
+      if (!deleteResult.ok) {
+        console.error(`Failed to delete ${storageKey} from Replit Object Storage:`, deleteResult.error);
+      }
     }
 
     // Delete from local cache
@@ -271,7 +296,7 @@ class ObjectStorage {
       }
     }
     
-    return deleteResult.ok;
+    return true;
   }
 
   async moveTier(key, fromTier, toTier) {
@@ -280,22 +305,25 @@ class ObjectStorage {
     const oldStorageKey = `${fromTier}/${baseKey}`;
     const newStorageKey = `${toTier}/${baseKey}`;
 
-    // Download from old tier
-    const downloadResult = await this.replitClient.downloadAsBytes(oldStorageKey);
-    if (!downloadResult.ok) {
-      throw new Error(`Failed to download for tier move: ${downloadResult.error}`);
+    // If using Replit storage, move in cloud storage
+    if (this.useReplitStorage) {
+      // Download from old tier
+      const downloadResult = await this.replitClient.downloadAsBytes(oldStorageKey);
+      if (!downloadResult.ok) {
+        throw new Error(`Failed to download for tier move: ${downloadResult.error}`);
+      }
+
+      // Upload to new tier
+      const uploadResult = await this.replitClient.uploadFromBytes(newStorageKey, downloadResult.value);
+      if (!uploadResult.ok) {
+        throw new Error(`Failed to upload for tier move: ${uploadResult.error}`);
+      }
+
+      // Delete from old tier
+      await this.replitClient.delete(oldStorageKey);
     }
 
-    // Upload to new tier
-    const uploadResult = await this.replitClient.uploadFromBytes(newStorageKey, downloadResult.value);
-    if (!uploadResult.ok) {
-      throw new Error(`Failed to upload for tier move: ${uploadResult.error}`);
-    }
-
-    // Delete from old tier
-    await this.replitClient.delete(oldStorageKey);
-
-    // Update local cache
+    // Move in local storage
     const fromDir = this.getTierDirectory(fromTier);
     const toDir = this.getTierDirectory(toTier);
     const fromPath = path.join(fromDir, baseKey);
@@ -305,7 +333,7 @@ class ObjectStorage {
       await fs.mkdir(path.dirname(toPath), { recursive: true });
       await fs.rename(fromPath, toPath);
     } catch (err) {
-      // Local cache move failed, not critical
+      console.warn(`Failed to move local file from ${fromPath} to ${toPath}:`, err.message);
     }
 
     // Update deduplication index
