@@ -97,19 +97,35 @@ class AutoSaveManager {
       
       console.log(`💾 Creating auto-save: ${snapshotName}...`);
       
-      // Save the current browser state
-      const snapshot = await this.enhancedProfileManager.saveSnapshot(
-        this.autoSaveProfile.id,
-        snapshotName,
-        this.profileDir
-      );
+      // Save the current browser state - use appropriate method for the profile manager
+      let snapshot;
+      if (this.enhancedProfileManager.saveSnapshot) {
+        // EnhancedProfileManager method
+        snapshot = await this.enhancedProfileManager.saveSnapshot(
+          this.autoSaveProfile.id,
+          snapshotName,
+          this.profileDir
+        );
+      } else {
+        // Legacy ProfileManager method
+        snapshot = await this.enhancedProfileManager.createSnapshot(
+          this.autoSaveProfile.id,
+          snapshotName,
+          this.profileDir
+        );
+      }
       
       this.lastSaveTime = new Date();
       this.saveCount++;
       
       const duration = Date.now() - startTime;
       console.log(`✅ Auto-save completed in ${duration}ms (Total saves: ${this.saveCount})`);
-      console.log(`   📦 Size: ${(snapshot.sizeBytes / 1024 / 1024).toFixed(2)} MB`);
+      
+      if (snapshot.sizeBytes) {
+        console.log(`   📦 Size: ${(snapshot.sizeBytes / 1024 / 1024).toFixed(2)} MB`);
+      } else if (snapshot.size_bytes) {
+        console.log(`   📦 Size: ${(snapshot.size_bytes / 1024 / 1024).toFixed(2)} MB`);
+      }
       
       // Clean up old auto-saves
       await this.cleanupOldAutoSaves();

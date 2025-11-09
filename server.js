@@ -35,18 +35,13 @@ const storageManager = new StorageManager({
   }
 });
 
-// Use enhanced profile manager with new storage backend
-const enhancedProfileManager = new EnhancedProfileManager(storageManager);
-
-// Auto-Save Memory System - Continuous automatic backup
-const autoSaveManager = new AutoSaveManager(enhancedProfileManager, {
-  autoSaveInterval: 5 * 60 * 1000, // 5 minutes
-  maxAutoSaves: 100 // Keep last 100 auto-saves
-});
-
 // Keep legacy ProfileManager for backwards compatibility if needed
 const profileManager = new ProfileManager();
 const authManager = new AuthManager();
+
+// Will be set after initialization
+let enhancedProfileManager = null;
+let autoSaveManager = null;
 
 console.log('🚀 Initializing Cloud Browser with Advanced Storage System...');
 console.log('   ✨ Features:');
@@ -59,16 +54,50 @@ console.log('   - Storage analytics & monitoring');
 console.log('   - Auto-tiering based on access patterns');
 console.log('   - Auto-Save Memory System (continuous browser data backup)');
 
+// Initialize in proper order
 Promise.all([
-  storageManager.initialize(),
-  enhancedProfileManager.initialize(),
-  autoSaveManager.initialize(),
   profileManager.initialize(),
   authManager.initialize()
-]).then(() => {
+]).then(async () => {
+  // Check if database is available
+  const fs = require('fs');
+  const databaseUrl = fs.existsSync('/tmp/replitdb') 
+    ? fs.readFileSync('/tmp/replitdb', 'utf8').trim()
+    : process.env.DATABASE_URL;
+  
+  if (databaseUrl) {
+    // Database available - use enhanced profile manager
+    enhancedProfileManager = new EnhancedProfileManager(storageManager);
+    await Promise.all([
+      storageManager.initialize(),
+      enhancedProfileManager.initialize()
+    ]);
+    
+    // Create auto-save with enhanced profile manager
+    autoSaveManager = new AutoSaveManager(enhancedProfileManager, {
+      autoSaveInterval: 5 * 60 * 1000, // 5 minutes
+      maxAutoSaves: 100 // Keep last 100 auto-saves
+    });
+  } else {
+    console.log('⚠️  Database not available yet. Using legacy ProfileManager for auto-save.');
+    console.log('   Please reload your workspace to enable PostgreSQL-backed storage.');
+    
+    // Create auto-save with legacy profile manager
+    autoSaveManager = new AutoSaveManager(profileManager, {
+      autoSaveInterval: 5 * 60 * 1000, // 5 minutes
+      maxAutoSaves: 100 // Keep last 100 auto-saves
+    });
+  }
+  
+  // Initialize auto-save manager
+  await autoSaveManager.initialize();
+  
   console.log('✅ All systems initialized and ready');
-  console.log('📊 Storage Dashboard: http://localhost:5000/storage-dashboard.html?api_key=' + authManager.apiKey);
+  if (enhancedProfileManager) {
+    console.log('📊 Storage Dashboard: http://localhost:5000/storage-dashboard.html?api_key=' + authManager.apiKey);
+  }
   console.log('🤖 Auto-Save Dashboard: http://localhost:5000/autosave-dashboard.html?api_key=' + authManager.apiKey);
+  console.log('👤 Profile Manager: http://localhost:5000/manager.html?api_key=' + authManager.apiKey);
   
   // Start the Auto-Save Memory System
   autoSaveManager.start().then(() => {
@@ -81,10 +110,25 @@ Promise.all([
   process.exit(1);
 });
 
-// API Routes - Use new enhanced storage system as primary
-app.use('/api/profiles', authManager.middleware(), createProfileRoutes(enhancedProfileManager));
-app.use('/api/storage', authManager.middleware(), createStorageRoutes(storageManager));
-app.use('/api/autosave', authManager.middleware(), createAutoSaveRoutes(autoSaveManager));
+// API Routes - Set up after initialization
+app.use('/api/profiles', authManager.middleware(), (req, res, next) => {
+  const manager = enhancedProfileManager || profileManager;
+  createProfileRoutes(manager)(req, res, next);
+});
+
+app.use('/api/storage', authManager.middleware(), (req, res, next) => {
+  if (!enhancedProfileManager) {
+    return res.status(503).json({ error: 'Storage system not available. Please reload workspace to enable database.' });
+  }
+  createStorageRoutes(storageManager)(req, res, next);
+});
+
+app.use('/api/autosave', authManager.middleware(), (req, res, next) => {
+  if (!autoSaveManager) {
+    return res.status(503).json({ error: 'Auto-save system not available yet. Please wait for initialization.' });
+  }
+  createAutoSaveRoutes(autoSaveManager)(req, res, next);
+});
 
 // Legacy profile API (keep for backwards compatibility)
 app.use('/api/v1/profiles', authManager.middleware(), createProfileRoutes(profileManager));
