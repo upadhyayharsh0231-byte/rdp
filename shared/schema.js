@@ -1,7 +1,7 @@
-import { pgTable, text, integer, timestamp, boolean, jsonb, index, real } from 'drizzle-orm/pg-core';
-import { relations } from 'drizzle-orm';
+const { pgTable, text, integer, timestamp, boolean, jsonb, index, real } = require('drizzle-orm/pg-core');
+const { relations } = require('drizzle-orm');
 
-export const profiles = pgTable('profiles', {
+const profiles = pgTable('profiles', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   description: text('description'),
@@ -10,7 +10,7 @@ export const profiles = pgTable('profiles', {
   sizeBytes: integer('size_bytes').default(0),
   isActive: boolean('is_active').default(false),
   metadata: jsonb('metadata'),
-  storageTier: text('storage_tier').default('hot'), // hot, warm, cold
+  storageTier: text('storage_tier').default('hot'),
   lastAccessedAt: timestamp('last_accessed_at').defaultNow(),
   accessCount: integer('access_count').default(0),
 }, (table) => ({
@@ -19,13 +19,13 @@ export const profiles = pgTable('profiles', {
   lastAccessIdx: index('profiles_last_access_idx').on(table.lastAccessedAt),
 }));
 
-export const snapshots = pgTable('snapshots', {
+const snapshots = pgTable('snapshots', {
   id: text('id').primaryKey(),
   profileId: text('profile_id').notNull().references(() => profiles.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
   filePath: text('file_path').notNull(),
-  objectStorageKey: text('object_storage_key'), // For Replit Object Storage
+  objectStorageKey: text('object_storage_key'),
   sizeBytes: integer('size_bytes').default(0),
   compressedSize: integer('compressed_size'),
   encrypted: boolean('encrypted').default(true),
@@ -41,7 +41,7 @@ export const snapshots = pgTable('snapshots', {
   storageIdx: index('snapshots_storage_tier_idx').on(table.storageTier),
 }));
 
-export const oauthCredentials = pgTable('oauth_credentials', {
+const oauthCredentials = pgTable('oauth_credentials', {
   id: text('id').primaryKey(),
   profileId: text('profile_id').notNull().references(() => profiles.id, { onDelete: 'cascade' }),
   provider: text('provider').notNull(),
@@ -55,7 +55,7 @@ export const oauthCredentials = pgTable('oauth_credentials', {
   profileProviderIdx: index('oauth_profile_provider_idx').on(table.profileId, table.provider),
 }));
 
-export const storageMetrics = pgTable('storage_metrics', {
+const storageMetrics = pgTable('storage_metrics', {
   id: text('id').primaryKey(),
   timestamp: timestamp('timestamp').notNull().defaultNow(),
   totalProfiles: integer('total_profiles').default(0),
@@ -71,12 +71,12 @@ export const storageMetrics = pgTable('storage_metrics', {
   metadata: jsonb('metadata'),
 });
 
-export const storageBackups = pgTable('storage_backups', {
+const storageBackups = pgTable('storage_backups', {
   id: text('id').primaryKey(),
-  type: text('type').notNull(), // full, incremental, differential
+  type: text('type').notNull(),
   startedAt: timestamp('started_at').notNull().defaultNow(),
   completedAt: timestamp('completed_at'),
-  status: text('status').default('pending'), // pending, running, completed, failed
+  status: text('status').default('pending'),
   sizeBytes: integer('size_bytes').default(0),
   itemsBackedUp: integer('items_backed_up').default(0),
   filePath: text('file_path'),
@@ -87,10 +87,10 @@ export const storageBackups = pgTable('storage_backups', {
   typeIdx: index('backups_type_idx').on(table.type),
 }));
 
-export const storageQuotas = pgTable('storage_quotas', {
+const storageQuotas = pgTable('storage_quotas', {
   id: text('id').primaryKey(),
   profileId: text('profile_id').references(() => profiles.id, { onDelete: 'cascade' }),
-  quotaType: text('quota_type').notNull(), // total_size, profile_count, snapshot_count
+  quotaType: text('quota_type').notNull(),
   limitValue: integer('limit_value').notNull(),
   currentValue: integer('current_value').default(0),
   warningThreshold: real('warning_threshold').default(0.8),
@@ -99,7 +99,7 @@ export const storageQuotas = pgTable('storage_quotas', {
   metadata: jsonb('metadata'),
 });
 
-export const cacheEntries = pgTable('cache_entries', {
+const cacheEntries = pgTable('cache_entries', {
   key: text('key').primaryKey(),
   value: jsonb('value').notNull(),
   expiresAt: timestamp('expires_at'),
@@ -111,38 +111,34 @@ export const cacheEntries = pgTable('cache_entries', {
   expiresIdx: index('cache_expires_idx').on(table.expiresAt),
 }));
 
-// Relations
-export const profilesRelations = relations(profiles, ({ many }) => ({
+const profilesRelations = relations(profiles, ({ many }) => ({
   snapshots: many(snapshots),
   oauthCredentials: many(oauthCredentials),
 }));
 
-export const snapshotsRelations = relations(snapshots, ({ one }) => ({
+const snapshotsRelations = relations(snapshots, ({ one }) => ({
   profile: one(profiles, {
     fields: [snapshots.profileId],
     references: [profiles.id],
   }),
 }));
 
-export const oauthCredentialsRelations = relations(oauthCredentials, ({ one }) => ({
+const oauthCredentialsRelations = relations(oauthCredentials, ({ one }) => ({
   profile: one(profiles, {
     fields: [oauthCredentials.profileId],
     references: [profiles.id],
   }),
 }));
 
-// Types
-export type Profile = typeof profiles.$inferSelect;
-export type InsertProfile = typeof profiles.$inferInsert;
-export type Snapshot = typeof snapshots.$inferSelect;
-export type InsertSnapshot = typeof snapshots.$inferInsert;
-export type OAuthCredential = typeof oauthCredentials.$inferSelect;
-export type InsertOAuthCredential = typeof oauthCredentials.$inferInsert;
-export type StorageMetric = typeof storageMetrics.$inferSelect;
-export type InsertStorageMetric = typeof storageMetrics.$inferInsert;
-export type StorageBackup = typeof storageBackups.$inferSelect;
-export type InsertStorageBackup = typeof storageBackups.$inferInsert;
-export type StorageQuota = typeof storageQuotas.$inferSelect;
-export type InsertStorageQuota = typeof storageQuotas.$inferInsert;
-export type CacheEntry = typeof cacheEntries.$inferSelect;
-export type InsertCacheEntry = typeof cacheEntries.$inferInsert;
+module.exports = {
+  profiles,
+  snapshots,
+  oauthCredentials,
+  storageMetrics,
+  storageBackups,
+  storageQuotas,
+  cacheEntries,
+  profilesRelations,
+  snapshotsRelations,
+  oauthCredentialsRelations,
+};

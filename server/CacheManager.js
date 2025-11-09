@@ -1,6 +1,8 @@
-const { db } = require('./db.js');
+const dbModule = require('./db.js');
 const { cacheEntries } = require('../shared/schema.js');
 const { eq, lt, sql } = require('drizzle-orm');
+
+const getDb = () => dbModule.db;
 
 class CacheManager {
   constructor(config = {}) {
@@ -87,7 +89,7 @@ class CacheManager {
           return entry.value;
         } else {
           // Expired, delete it
-          await db.delete(cacheEntries).where(eq(cacheEntries.key, key));
+          await getDb().delete(cacheEntries).where(eq(cacheEntries.key, key));
         }
       }
     } catch (err) {
@@ -159,7 +161,7 @@ class CacheManager {
     this.memoryCache.delete(key);
     
     try {
-      await db.delete(cacheEntries).where(eq(cacheEntries.key, key));
+      await getDb().delete(cacheEntries).where(eq(cacheEntries.key, key));
     } catch (err) {
       console.error('Cache deletion error:', err.message);
     }
@@ -172,7 +174,7 @@ class CacheManager {
     this.stats.totalMemoryBytes = 0;
     
     try {
-      await db.delete(cacheEntries);
+      await getDb().delete(cacheEntries);
     } catch (err) {
       console.error('Cache clear error:', err.message);
     }

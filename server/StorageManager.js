@@ -1,4 +1,4 @@
-const { db } = require('./db.js');
+const dbModule = require('./db.js');
 const {
   profiles,
   snapshots,
@@ -7,6 +7,8 @@ const {
   storageBackups,
   storageQuotas
 } = require('../shared/schema.js');
+
+const getDb = () => dbModule.db;
 const { eq, sql, desc, and } = require('drizzle-orm');
 const ObjectStorage = require('./ObjectStorage.js');
 const CacheManager = require('./CacheManager.js');
@@ -106,7 +108,7 @@ class StorageManager {
 
     for (const quota of defaultQuotas) {
       try {
-        await db.insert(storageQuotas).values(quota).onConflictDoNothing();
+        await getDb().insert(storageQuotas).values(quota).onConflictDoNothing();
       } catch (err) {
         console.log('Quota already exists:', quota.quotaType);
       }
@@ -120,7 +122,7 @@ class StorageManager {
     await this.checkQuota('profile_count');
 
     const profileId = uuidv4();
-    const [profile] = await db.insert(profiles).values({
+    const [profile] = await getDb().insert(profiles).values({
       id: profileId,
       name,
       description,
@@ -140,7 +142,7 @@ class StorageManager {
     const cached = await this.cacheManager.get(cacheKey);
     if (cached) return cached;
 
-    const profileList = await db.select().from(profiles).orderBy(desc(profiles.createdAt));
+    const profileList = await getDb().select().from(profiles).orderBy(desc(profiles.createdAt));
     
     await this.cacheManager.set(cacheKey, profileList, 300000); // 5 min cache
     return profileList;
@@ -151,11 +153,11 @@ class StorageManager {
     const cached = await this.cacheManager.get(cacheKey);
     if (cached) return cached;
 
-    const [profile] = await db.select().from(profiles).where(eq(profiles.id, profileId));
+    const [profile] = await getDb().select().from(profiles).where(eq(profiles.id, profileId));
     
     if (profile) {
       // Update access tracking
-      await db.update(profiles)
+      await getDb().update(profiles)
         .set({
           accessCount: sql`${profiles.accessCount} + 1`,
           lastAccessedAt: new Date()
@@ -173,14 +175,14 @@ class StorageManager {
     if (!profile) throw new Error('Profile not found');
 
     // Delete all snapshots
-    const profileSnapshots = await db.select().from(snapshots).where(eq(snapshots.profileId, profileId));
+    const profileSnapshots = await getDb().select().from(snapshots).where(eq(snapshots.profileId, profileId));
     
     for (const snapshot of profileSnapshots) {
       await this.deleteSnapshot(snapshot.id);
     }
 
     // Delete profile
-    await db.delete(profiles).where(eq(profiles.id, profileId));
+    await getDb().delete(profiles).where(eq(profiles.id, profileId));
     await this.cacheManager.delete(`profile:${profileId}`);
     await this.cacheManager.delete('profiles:list');
     await this.updateQuotaUsage('profile_count', -1);
@@ -211,7 +213,7 @@ class StorageManager {
     });
 
     // Create snapshot record
-    const [snapshot] = await db.insert(snapshots).values({
+    const [snapshot] = await getDb().insert(snapshots).values({
       id: snapshotId,
       profileId,
       name: snapshotName,
@@ -227,7 +229,7 @@ class StorageManager {
     }).returning();
 
     // Update profile
-    await db.update(profiles)
+    await getDb().update(profiles)
       .set({
         updatedAt: new Date(),
         sizeBytes: sql`${profiles.sizeBytes} + ${storageResult.compressedSize}`
@@ -249,7 +251,7 @@ class StorageManager {
   }
 
   async deleteSnapshot(snapshotId) {
-    const [snapshot] = await db.select().from(snapshots).where(eq(snapshots.id, snapshotId));
+    const [snapshot] = await getDb().select().from(snapshots).where(eq(snapshots.id, snapshotId));
     if (!snapshot) throw new Error('Snapshot not found');
 
     // Delete from object storage
@@ -258,7 +260,7 @@ class StorageManager {
     }
 
     // Delete snapshot record
-    await db.delete(snapshots).where(eq(snapshots.id, snapshotId));
+    await getDb().delete(snapshots).where(eq(snapshots.id, snapshotId));
 
     // Update quotas
     await this.updateQuotaUsage('snapshot_count', -1);
@@ -270,7 +272,7 @@ class StorageManager {
   }
 
   async checkQuota(quotaType) {
-    const [quota] = await db.select().from(storageQuotas).where(eq(storageQuotas.quotaType, quotaType));
+    const [quota] = await getDb().select().from(storageQuotas).where(eq(storageQuotas.quotaType, quotaType));
     
     if (quota && quota.currentValue >= quota.limitValue) {
       throw new Error(`Quota exceeded for ${quotaType}: ${quota.currentValue}/${quota.limitValue}`);
@@ -278,7 +280,7 @@ class StorageManager {
   }
 
   async updateQuotaUsage(quotaType, delta) {
-    await db.update(storageQuotas)
+    await getDb().update(storageQuotas)
       .set({
         currentValue: sql`${storageQuotas.currentValue} + ${delta}`,
         lastCheckedAt: new Date(),
@@ -292,12 +294,12 @@ class StorageManager {
     const cached = await this.cacheManager.get(cacheKey);
     if (cached) return cached;
 
-    const [profileStats] = await db.select({
+    const [profileStats] = await getDb().select({
       count: sql<number>`count(*)::int`,
       totalSize: sql<number>`sum(${profiles.sizeBytes})::int`
     }).from(profiles);
 
-    const [snapshotStats] = await db.select({
+    const [snapshotStats] = await getDb().select({
       count: sql<number>`count(*)::int`,
       totalSize: sql<number>`sum(${snapshots.sizeBytes})::int`,
       compressedSize: sql<number>`sum(${snapshots.compressedSize})::int`
@@ -305,7 +307,7 @@ class StorageManager {
 
     const objectStorageStats = await this.objectStorage.getStats();
     const cacheStats = this.cacheManager.getStats();
-    const quotas = await db.select().from(storageQuotas);
+    const quotas = await getDb().select().from(storageQuotas);
 
     const stats = {
       profiles: {
@@ -340,7 +342,7 @@ class StorageManager {
   async recordMetrics() {
     const stats = await this.getStorageStats();
     
-    await db.insert(storageMetrics).values({
+    await getDb().insert(storageMetrics).values({
       id: uuidv4(),
       totalProfiles: stats.profiles.count,
       totalSnapshots: stats.snapshots.count,
@@ -361,7 +363,7 @@ class StorageManager {
     
     await fs.mkdir(path.dirname(backupPath), { recursive: true });
 
-    await db.insert(storageBackups).values({
+    await getDb().insert(storageBackups).values({
       id: backupId,
       type,
       status: 'running'
@@ -374,7 +376,7 @@ class StorageManager {
       output.on('close', async () => {
         const sizeBytes = archive.pointer();
         
-        await db.update(storageBackups)
+        await getDb().update(storageBackups)
           .set({
             status: 'completed',
             completedAt: new Date(),
@@ -385,7 +387,7 @@ class StorageManager {
       });
 
       archive.on('error', async (err) => {
-        await db.update(storageBackups)
+        await getDb().update(storageBackups)
           .set({
             status: 'failed',
             completedAt: new Date(),
@@ -414,7 +416,7 @@ class StorageManager {
     const now = Date.now();
     
     // Move old hot data to warm
-    const oldHotSnapshots = await db.select()
+    const oldHotSnapshots = await getDb().select()
       .from(snapshots)
       .where(
         and(
@@ -426,14 +428,14 @@ class StorageManager {
     for (const snapshot of oldHotSnapshots) {
       if (snapshot.objectStorageKey) {
         await this.objectStorage.moveTier(snapshot.objectStorageKey, 'hot', 'warm');
-        await db.update(snapshots)
+        await getDb().update(snapshots)
           .set({ storageTier: 'warm' })
           .where(eq(snapshots.id, snapshot.id));
       }
     }
 
     // Move old warm data to cold
-    const oldWarmSnapshots = await db.select()
+    const oldWarmSnapshots = await getDb().select()
       .from(snapshots)
       .where(
         and(
@@ -445,7 +447,7 @@ class StorageManager {
     for (const snapshot of oldWarmSnapshots) {
       if (snapshot.objectStorageKey) {
         await this.objectStorage.moveTier(snapshot.objectStorageKey, 'warm', 'cold');
-        await db.update(snapshots)
+        await getDb().update(snapshots)
           .set({ storageTier: 'cold' })
           .where(eq(snapshots.id, snapshot.id));
       }

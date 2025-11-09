@@ -1,0 +1,24 @@
+const { Pool, neonConfig } = require('@neondatabase/serverless');
+const { drizzle } = require('drizzle-orm/neon-serverless');
+const ws = require("ws");
+const schema = require("../shared/schema.js");
+
+neonConfig.webSocketConstructor = ws;
+
+let pool;
+let db;
+
+function getDb() {
+  if (!db) {
+    if (!process.env.DATABASE_URL) {
+      throw new Error(
+        "DATABASE_URL must be set. Did you forget to provision a database?",
+      );
+    }
+    pool = new Pool({ connectionString: process.env.DATABASE_URL });
+    db = drizzle({ client: pool, schema });
+  }
+  return db;
+}
+
+module.exports = { get db() { return getDb(); }, pool, getDb };

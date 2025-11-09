@@ -1,10 +1,12 @@
-const { db } = require('./db.js');
+const dbModule = require('./db.js');
 const {
   profiles,
   snapshots,
   oauthCredentials
 } = require('../shared/schema.js');
 const { eq, sql } = require('drizzle-orm');
+
+const getDb = () => dbModule.db;
 const fs = require('fs').promises;
 const fsSync = require('fs');
 const path = require('path');
@@ -81,13 +83,13 @@ class EnhancedProfileManager {
 
   async restoreSnapshot(snapshotId, targetDir) {
     // Get snapshot from database
-    const [snapshot] = await db.select().from(snapshots).where(eq(snapshots.id, snapshotId));
+    const [snapshot] = await getDb().select().from(snapshots).where(eq(snapshots.id, snapshotId));
     if (!snapshot) {
       throw new Error('Snapshot not found');
     }
 
     // Update access tracking
-    await db.update(snapshots)
+    await getDb().update(snapshots)
       .set({
         accessCount: sql`${snapshots.accessCount} + 1`,
         lastAccessedAt: new Date()
@@ -135,7 +137,7 @@ class EnhancedProfileManager {
     const cached = await this.storageManager.cacheManager.get(cacheKey);
     if (cached) return cached;
 
-    const snapshotList = await db.select()
+    const snapshotList = await getDb().select()
       .from(snapshots)
       .where(eq(snapshots.profileId, profileId))
       .orderBy(sql`${snapshots.createdAt} DESC`);
@@ -145,7 +147,7 @@ class EnhancedProfileManager {
   }
 
   async deleteSnapshot(snapshotId) {
-    const profileId = await db.select({ profileId: snapshots.profileId })
+    const profileId = await getDb().select({ profileId: snapshots.profileId })
       .from(snapshots)
       .where(eq(snapshots.id, snapshotId))
       .then(rows => rows[0]?.profileId);
@@ -160,7 +162,7 @@ class EnhancedProfileManager {
   }
 
   async exportSnapshot(snapshotId, destinationPath) {
-    const [snapshot] = await db.select().from(snapshots).where(eq(snapshots.id, snapshotId));
+    const [snapshot] = await getDb().select().from(snapshots).where(eq(snapshots.id, snapshotId));
     if (!snapshot) {
       throw new Error('Snapshot not found');
     }
@@ -194,7 +196,7 @@ class EnhancedProfileManager {
       ? this.storageManager.encrypt(credentialData.refresh_token)
       : null;
 
-    const [credential] = await db.insert(oauthCredentials).values({
+    const [credential] = await getDb().insert(oauthCredentials).values({
       id: credId,
       profileId,
       provider,
@@ -225,7 +227,7 @@ class EnhancedProfileManager {
   }
 
   async deleteOAuthCredential(credentialId) {
-    await db.delete(oauthCredentials).where(eq(oauthCredentials.id, credentialId));
+    await getDb().delete(oauthCredentials).where(eq(oauthCredentials.id, credentialId));
     return true;
   }
 
