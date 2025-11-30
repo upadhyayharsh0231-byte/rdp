@@ -1,0 +1,26 @@
+{
+  "name": "cloud-browser-mobile",
+  "version": "1.0.0",
+  "description": "Cloud Browser Mobile App - Access your cloud browser from anywhere",
+  "main": "index.js",
+  "scripts": {
+    "build": "echo 'Web assets ready in www folder'",
+    "cap:init": "npx cap init 'Cloud Browser' com.cloudbrowser.app --web-dir www",
+    "cap:add:android": "npx cap add android",
+    "cap:sync": "npx cap sync",
+    "cap:open:android": "npx cap open android",
+    "build:android:debug": "cd android && ./gradlew assembleDebug",
+    "build:android:release": "cd android && ./gradlew assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.0.0",
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/app": "^6.0.0",
+    "@capacitor/keyboard": "^6.0.0",
+    "@capacitor/status-bar": "^6.0.0",
+    "@capacitor/splash-screen": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0"
+  }
+}

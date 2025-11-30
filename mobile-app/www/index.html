@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#667eea">
+    <title>Cloud Browser</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+        }
+
+        .setup-screen {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: white;
+        }
+
+        .setup-screen.hidden {
+            display: none;
+        }
+
+        .logo {
+            font-size: 80px;
+            margin-bottom: 20px;
+        }
+
+        .setup-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .setup-subtitle {
+            font-size: 16px;
+            opacity: 0.9;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .server-input-group {
+            width: 100%;
+            max-width: 400px;
+            margin-bottom: 20px;
+        }
+
+        .server-input-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .server-input {
+            width: 100%;
+            padding: 16px;
+            font-size: 16px;
+            border: none;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+        }
+
+        .server-input::placeholder {
+            color: #999;
+        }
+
+        .connect-btn {
+            width: 100%;
+            max-width: 400px;
+            padding: 18px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #667eea;
+            background: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .connect-btn:active {
+            transform: scale(0.98);
+        }
+
+        .saved-servers {
+            margin-top: 30px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .saved-servers-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .server-item {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 14px 16px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .server-item:active {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .server-item-url {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .server-item-delete {
+            background: rgba(255, 255, 255, 0.3);
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .browser-screen {
+            flex: 1;
+            display: none;
+            flex-direction: column;
+            background: #1a1a2e;
+        }
+
+        .browser-screen.active {
+            display: flex;
+        }
+
+        .browser-header {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+        }
+
+        .browser-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #4ade80;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.disconnected {
+            background: #ef4444;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .header-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        .vnc-wrapper {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: #000;
+        }
+
+        #vnc-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .loading-overlay.hidden {
+            display: none;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 16px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .bottom-controls {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 16px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.2s;
+        }
+
+        .control-btn:active {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .control-btn.active {
+            background: #667eea;
+        }
+
+        .quality-menu {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: white;
+            border-radius: 16px;
+            padding: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            display: none;
+        }
+
+        .quality-menu.visible {
+            display: block;
+        }
+
+        .quality-option {
+            padding: 14px 24px;
+            font-size: 16px;
+            color: #333;
+            border: none;
+            background: none;
+            width: 100%;
+            text-align: left;
+            cursor: pointer;
+            border-radius: 10px;
+        }
+
+        .quality-option:active {
+            background: #f3f4f6;
+        }
+
+        .quality-option.selected {
+            background: #667eea;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="setup-screen" id="setupScreen">
+        <div class="logo">☁️</div>
+        <div class="setup-title">Cloud Browser</div>
+        <div class="setup-subtitle">Enter your Cloud Browser server URL to connect</div>
+        
+        <div class="server-input-group">
+            <label for="serverUrl">Server URL</label>
+            <input type="url" id="serverUrl" class="server-input" placeholder="https://your-server.onrender.com" autocomplete="url">
+        </div>
+        
+        <button class="connect-btn" onclick="connectToServer()">Connect</button>
+        
+        <div class="saved-servers" id="savedServers">
+            <div class="saved-servers-title">Recent Servers</div>
+        </div>
+    </div>
+
+    <div class="browser-screen" id="browserScreen">
+        <div class="browser-header">
+            <div style="display: flex; align-items: center;">
+                <div class="status-dot" id="statusDot"></div>
+                <span class="browser-title" id="serverName">Cloud Browser</span>
+            </div>
+            <div class="header-controls">
+                <button class="header-btn" onclick="refreshConnection()">🔄</button>
+                <button class="header-btn" onclick="disconnect()">✕</button>
+            </div>
+        </div>
+        
+        <div class="vnc-wrapper">
+            <div class="loading-overlay" id="loadingOverlay">
+                <div class="spinner"></div>
+                <span>Connecting...</span>
+            </div>
+            <iframe id="vnc-frame" src="about:blank" allow="clipboard-read; clipboard-write"></iframe>
+        </div>
+        
+        <div class="bottom-controls">
+            <button class="control-btn" onclick="scrollUp()">⬆️ Up</button>
+            <button class="control-btn" onclick="scrollDown()">⬇️ Down</button>
+            <button class="control-btn" onclick="toggleQuality()" id="qualityBtn">⚙️ Quality</button>
+            <button class="control-btn" onclick="toggleFullscreen()">⛶ Full</button>
+        </div>
+    </div>
+
+    <div class="quality-menu" id="qualityMenu">
+        <button class="quality-option" onclick="setQuality('low')">💾 Low - Save Data</button>
+        <button class="quality-option selected" onclick="setQuality('medium')">⚖️ Balanced</button>
+        <button class="quality-option" onclick="setQuality('high')">🎨 High Quality</button>
+    </div>
+
+    <script>
+        let currentServer = '';
+        let currentQuality = 'medium';
+        let isConnected = false;
+
+        const qualitySettings = {
+            low: { quality: 2, compression: 9 },
+            medium: { quality: 6, compression: 6 },
+            high: { quality: 9, compression: 0 }
+        };
+
+        function loadSavedServers() {
+            const servers = JSON.parse(localStorage.getItem('savedServers') || '[]');
+            const container = document.getElementById('savedServers');
+            
+            if (servers.length === 0) {
+                container.style.display = 'none';
+                return;
+            }
+            
+            container.style.display = 'block';
+            container.innerHTML = '<div class="saved-servers-title">Recent Servers</div>';
+            
+            servers.slice(0, 5).forEach((server, index) => {
+                const item = document.createElement('div');
+                item.className = 'server-item';
+                item.innerHTML = `
+                    <span class="server-item-url">${server}</span>
+                    <button class="server-item-delete" onclick="deleteServer(event, ${index})">×</button>
+                `;
+                item.onclick = (e) => {
+                    if (e.target.className !== 'server-item-delete') {
+                        document.getElementById('serverUrl').value = server;
+                        connectToServer();
+                    }
+                };
+                container.appendChild(item);
+            });
+        }
+
+        function saveServer(url) {
+            let servers = JSON.parse(localStorage.getItem('savedServers') || '[]');
+            servers = servers.filter(s => s !== url);
+            servers.unshift(url);
+            servers = servers.slice(0, 10);
+            localStorage.setItem('savedServers', JSON.stringify(servers));
+        }
+
+        function deleteServer(e, index) {
+            e.stopPropagation();
+            let servers = JSON.parse(localStorage.getItem('savedServers') || '[]');
+            servers.splice(index, 1);
+            localStorage.setItem('savedServers', JSON.stringify(servers));
+            loadSavedServers();
+        }
+
+        function connectToServer() {
+            let url = document.getElementById('serverUrl').value.trim();
+            
+            if (!url) {
+                alert('Please enter a server URL');
+                return;
+            }
+            
+            if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                url = 'https://' + url;
+            }
+            
+            url = url.replace(/\/$/, '');
+            
+            currentServer = url;
+            saveServer(url);
+            
+            document.getElementById('setupScreen').classList.add('hidden');
+            document.getElementById('browserScreen').classList.add('active');
+            document.getElementById('serverName').textContent = new URL(url).hostname;
+            
+            loadVNC();
+        }
+
+        function loadVNC() {
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+            
+            const frame = document.getElementById('vnc-frame');
+            const settings = qualitySettings[currentQuality];
+            const vncUrl = `${currentServer}/novnc/vnc.html?autoconnect=1&path=websockify&resize=scale&quality=${settings.quality}&compression=${settings.compression}&reconnect=1`;
+            
+            frame.src = vncUrl;
+            
+            frame.onload = () => {
+                setTimeout(() => {
+                    document.getElementById('loadingOverlay').classList.add('hidden');
+                    document.getElementById('statusDot').classList.remove('disconnected');
+                    isConnected = true;
+                }, 1500);
+            };
+            
+            frame.onerror = () => {
+                document.getElementById('statusDot').classList.add('disconnected');
+                isConnected = false;
+                alert('Failed to connect. Please check the server URL.');
+            };
+        }
+
+        function refreshConnection() {
+            loadVNC();
+        }
+
+        function disconnect() {
+            document.getElementById('vnc-frame').src = 'about:blank';
+            document.getElementById('browserScreen').classList.remove('active');
+            document.getElementById('setupScreen').classList.remove('hidden');
+            document.getElementById('statusDot').classList.add('disconnected');
+            isConnected = false;
+            currentServer = '';
+        }
+
+        function scrollUp() {
+            if (!currentServer) return;
+            fetch(`${currentServer}/api/send-key`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ key: 'Page_Up' })
+            }).catch(console.error);
+        }
+
+        function scrollDown() {
+            if (!currentServer) return;
+            fetch(`${currentServer}/api/send-key`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ key: 'Page_Down' })
+            }).catch(console.error);
+        }
+
+        function toggleQuality() {
+            const menu = document.getElementById('qualityMenu');
+            menu.classList.toggle('visible');
+        }
+
+        function setQuality(level) {
+            currentQuality = level;
+            
+            document.querySelectorAll('.quality-option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+            event.target.classList.add('selected');
+            
+            document.getElementById('qualityMenu').classList.remove('visible');
+            
+            if (isConnected) {
+                loadVNC();
+            }
+        }
+
+        function toggleFullscreen() {
+            const wrapper = document.querySelector('.vnc-wrapper');
+            if (!document.fullscreenElement) {
+                wrapper.requestFullscreen().catch(console.error);
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('qualityMenu');
+            const btn = document.getElementById('qualityBtn');
+            if (!menu.contains(e.target) && e.target !== btn) {
+                menu.classList.remove('visible');
+            }
+        });
+
+        loadSavedServers();
+    </script>
+</body>
+</html>

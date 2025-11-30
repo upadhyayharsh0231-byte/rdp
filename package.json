@@ -7,7 +7,8 @@
     "start": "node server.js",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "package": "node scripts/create-deployment-package.js"
+    "package": "node scripts/create-deployment-package.js",
+    "package:mobile": "node scripts/create-mobile-package.js"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
