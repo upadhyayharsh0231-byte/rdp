@@ -6,3 +6,31 @@ npm-debug.log
 /tmp/
 *.tar.gz
 cloud-browser-data/
+
+# Deployment packages (optional - remove if you want to include them)
+deployments/*.zip
+
+# Secrets and environment
+.env
+.env.local
+.env.*.local
+*.keystore
+
+# Mobile app build artifacts
+mobile-app/node_modules/
+mobile-app/android/
+mobile-app/ios/
+mobile-app/.gradle/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Database
+*.sqlite
+*.db
+
+# Replit specific (keep in repo for Replit users)
+# .replit
+# replit.nix
