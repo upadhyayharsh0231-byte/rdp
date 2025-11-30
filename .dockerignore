@@ -1,0 +1,17 @@
+node_modules
+npm-debug.log
+.git
+.gitignore
+.env
+.env.local
+.env.*.local
+*.md
+!PROFILE_MANAGER_GUIDE.md
+.DS_Store
+*.log
+coverage
+.nyc_output
+dist
+.replit
+replit.nix
+replit.md

@@ -14,7 +14,7 @@ const createStorageRoutes = require('./routes/storage');
 const createAutoSaveRoutes = require('./routes/autosave');
 
 const app = express();
-const PORT = 5000;
+const PORT = process.env.PORT || 5000;
 const VNC_HOST = 'localhost';
 const VNC_PORT = 5900;
 
