@@ -262,13 +262,22 @@
             }
             return false;
         }
+        
+        function openAIAgent() {
+            const apiKey = prompt('Enter your API key to access the AI Agent.\n\nCheck the server console logs if you don\'t have it.');
+            if (apiKey) {
+                window.location.href = `/ai-agent.html?api_key=${encodeURIComponent(apiKey)}`;
+            }
+            return false;
+        }
     </script>
 </head>
 <body>
     <div class="header">
         <h1>☁️ Cloud Browser</h1>
         <div class="status">
-            <a href="#" onclick="openManager()" class="manager-btn">🔐 Profile Manager</a>
+            <a href="#" onclick="openAIAgent()" class="manager-btn">AI Agent</a>
+            <a href="#" onclick="openManager()" class="manager-btn">Profile Manager</a>
             <div class="status-indicator"></div>
             <span>Active</span>
         </div>

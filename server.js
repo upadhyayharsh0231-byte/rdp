@@ -8,10 +8,12 @@ const ProfileManager = require('./ProfileManager');
 const StorageManager = require('./server/StorageManager');
 const EnhancedProfileManager = require('./server/EnhancedProfileManager');
 const AutoSaveManager = require('./server/AutoSaveManager');
+const GeminiAgent = require('./server/GeminiAgent');
 const AuthManager = require('./middleware/auth');
 const createProfileRoutes = require('./routes/profiles');
 const createStorageRoutes = require('./routes/storage');
 const createAutoSaveRoutes = require('./routes/autosave');
+const createGeminiRoutes = require('./routes/gemini');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -58,6 +60,7 @@ const storageManager = new StorageManager({
 // Keep legacy ProfileManager for backwards compatibility if needed
 const profileManager = new ProfileManager();
 const authManager = new AuthManager();
+const geminiAgent = new GeminiAgent();
 
 // Will be set after initialization
 let enhancedProfileManager = null;
@@ -118,6 +121,7 @@ Promise.all([
   }
   console.log('🤖 Auto-Save Dashboard: http://localhost:5000/autosave-dashboard.html?api_key=' + authManager.apiKey);
   console.log('👤 Profile Manager: http://localhost:5000/manager.html?api_key=' + authManager.apiKey);
+  console.log('🧠 AI Agent: http://localhost:5000/ai-agent.html?api_key=' + authManager.apiKey);
   
   // Start the Auto-Save Memory System
   autoSaveManager.start().then(() => {
@@ -152,6 +156,9 @@ app.use('/api/autosave', authManager.middleware(), (req, res, next) => {
 
 // Legacy profile API (keep for backwards compatibility)
 app.use('/api/v1/profiles', authManager.middleware(), createProfileRoutes(profileManager));
+
+// Gemini AI Agent routes
+app.use('/api/gemini', authManager.middleware(), createGeminiRoutes(geminiAgent));
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
@@ -245,6 +252,39 @@ app.get('/autosave-dashboard.html', (req, res) => {
   const fs = require('fs');
   const dashboardPath = path.join(__dirname, 'public', 'autosave-dashboard.html');
   let html = fs.readFileSync(dashboardPath, 'utf8');
+  
+  html = html.replace(
+    "let apiKey = '';",
+    `let apiKey = '${authManager.apiKey}';`
+  );
+  
+  res.setHeader('Content-Type', 'text/html');
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.send(html);
+});
+
+app.get('/ai-agent.html', (req, res) => {
+  const apiKeyFromHeader = req.get('X-API-Key');
+  const apiKeyFromQuery = req.query.api_key;
+  
+  if (!authManager.validateApiKey(apiKeyFromHeader) && !authManager.validateApiKey(apiKeyFromQuery)) {
+    return res.status(401).send(`
+      <!DOCTYPE html>
+      <html>
+      <head><title>Unauthorized</title></head>
+      <body style="font-family: sans-serif; padding: 40px; text-align: center;">
+        <h1>Authentication Required</h1>
+        <p>Please provide your API key to access the AI Agent.</p>
+        <p style="margin-top: 30px;">Add <code>?api_key=YOUR_KEY</code> to the URL</p>
+        <p style="color: #666; margin-top: 20px;">Check the server console logs for your API key.</p>
+      </body>
+      </html>
+    `);
+  }
+  
+  const fs = require('fs');
+  const agentPath = path.join(__dirname, 'public', 'ai-agent.html');
+  let html = fs.readFileSync(agentPath, 'utf8');
   
   html = html.replace(
     "let apiKey = '';",

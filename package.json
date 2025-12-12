@@ -12,6 +12,7 @@
     "push-to-github": "node scripts/push-to-github.js"
   },
   "dependencies": {
+    "@google/genai": "^1.33.0",
     "@neondatabase/serverless": "^1.0.2",
     "@octokit/rest": "^22.0.1",
     "@replit/object-storage": "^1.0.0",
