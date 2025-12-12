@@ -1,4 +1,4 @@
-modules = ["nodejs-20", "web", "bash"]
+modules = ["nodejs-20", "web", "bash", "postgresql-16"]
 [agent]
 expertMode = true
 integrations = ["javascript_database:1.0.0", "github:1.0.0", "javascript_gemini:1.0.0"]
@@ -38,3 +38,8 @@ externalPort = 3000
 [[ports]]
 localPort = 5000
 externalPort = 80
+
+[userenv]
+
+[userenv.shared]
+GEMINI_API_KEY = "AIzaSyCfSIzlHXy0XmQJ3_18PJDhA_zap1l7EDo"
