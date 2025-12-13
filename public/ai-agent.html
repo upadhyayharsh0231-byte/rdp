@@ -394,13 +394,9 @@
     </div>
 
     <script>
-        let apiKey = '';
-
         async function checkApiStatus() {
             try {
-                const response = await fetch('/api/gemini/status', {
-                    headers: { 'X-API-Key': apiKey }
-                });
+                const response = await fetch('/api/gemini/status');
                 const data = await response.json();
                 
                 const statusEl = document.getElementById('api-status');
@@ -429,8 +425,7 @@
                 const response = await fetch('/api/gemini/set-api-key', {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json',
-                        'X-API-Key': apiKey
+                        'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({ apiKey: key })
                 });
@@ -452,8 +447,7 @@
         async function removeApiKey() {
             try {
                 const response = await fetch('/api/gemini/api-key', {
-                    method: 'DELETE',
-                    headers: { 'X-API-Key': apiKey }
+                    method: 'DELETE'
                 });
                 
                 const data = await response.json();
@@ -487,8 +481,7 @@
                 const response = await fetch('/api/gemini/chat', {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json',
-                        'X-API-Key': apiKey
+                        'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({ message })
                 });
@@ -538,8 +531,7 @@
                 const response = await fetch('/api/gemini/suggest', {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json',
-                        'X-API-Key': apiKey
+                        'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({
                         settings: {
@@ -582,13 +574,7 @@
             return div.innerHTML;
         }
 
-        const urlParams = new URLSearchParams(window.location.search);
-        const urlApiKey = urlParams.get('api_key');
-        if (urlApiKey) {
-            apiKey = urlApiKey;
-        }
-        // apiKey is already injected by server if accessed with valid auth
-        
+        // Check API status on page load
         checkApiStatus();
     </script>
 </body>
