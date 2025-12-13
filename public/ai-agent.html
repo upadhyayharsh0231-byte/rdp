@@ -583,7 +583,11 @@
         }
 
         const urlParams = new URLSearchParams(window.location.search);
-        apiKey = urlParams.get('api_key') || '';
+        const urlApiKey = urlParams.get('api_key');
+        if (urlApiKey) {
+            apiKey = urlApiKey;
+        }
+        // apiKey is already injected by server if accessed with valid auth
         
         checkApiStatus();
     </script>
