@@ -69,7 +69,7 @@ class CacheManager {
 
     // Check database cache
     try {
-      const [entry] = await db
+      const [entry] = await getDb()
         .select()
         .from(cacheEntries)
         .where(eq(cacheEntries.key, key));
@@ -117,7 +117,7 @@ class CacheManager {
 
     // Store in database cache
     try {
-      await db
+      await getDb()
         .insert(cacheEntries)
         .values({
           key,
@@ -145,7 +145,7 @@ class CacheManager {
 
   async incrementHitCount(key) {
     try {
-      await db
+      await getDb()
         .update(cacheEntries)
         .set({
           hitCount: sql`${cacheEntries.hitCount} + 1`,
@@ -219,7 +219,7 @@ class CacheManager {
 
     // Clean database cache
     try {
-      const result = await db
+      const result = await getDb()
         .delete(cacheEntries)
         .where(lt(cacheEntries.expiresAt, new Date()));
     } catch (err) {

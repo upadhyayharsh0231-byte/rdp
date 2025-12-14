@@ -210,7 +210,7 @@ class EnhancedProfileManager {
   }
 
   async getOAuthCredentials(profileId, provider = null) {
-    let query = db.select().from(oauthCredentials).where(eq(oauthCredentials.profileId, profileId));
+    let query = getDb().select().from(oauthCredentials).where(eq(oauthCredentials.profileId, profileId));
     
     if (provider) {
       query = query.where(eq(oauthCredentials.provider, provider));

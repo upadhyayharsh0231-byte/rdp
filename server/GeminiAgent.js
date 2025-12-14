@@ -65,9 +65,41 @@ Be concise, helpful, and friendly. If asked about customizations, provide action
       console.error('Gemini chat error:', error);
       return {
         success: false,
-        error: error.message || 'Failed to communicate with Gemini AI'
+        error: this.formatErrorMessage(error)
       };
     }
+  }
+
+  formatErrorMessage(error) {
+    const message = error.message || '';
+    
+    // Handle quota exceeded errors
+    if (message.includes('429') || message.includes('quota') || message.includes('Quota exceeded')) {
+      return 'The AI service is temporarily busy due to high usage. Please wait a moment and try again.';
+    }
+    
+    // Handle rate limiting
+    if (message.includes('rate') || message.includes('limit')) {
+      return 'Too many requests. Please wait a few seconds and try again.';
+    }
+    
+    // Handle invalid API key
+    if (message.includes('401') || message.includes('API key') || message.includes('authentication')) {
+      return 'Invalid API key. Please check your API key in the Settings tab.';
+    }
+    
+    // Handle model not found
+    if (message.includes('404') || message.includes('not found') || message.includes('NOT_FOUND')) {
+      return 'AI model temporarily unavailable. Please try again later.';
+    }
+    
+    // Handle network errors
+    if (message.includes('network') || message.includes('ECONNREFUSED') || message.includes('timeout')) {
+      return 'Connection error. Please check your internet and try again.';
+    }
+    
+    // Default fallback - provide a clean message
+    return 'Unable to get a response from the AI. Please try again.';
   }
 
   async suggestCustomizations(userId, currentSettings = {}) {
@@ -114,7 +146,7 @@ Provide suggestions in JSON format:
       console.error('Gemini suggestions error:', error);
       return {
         success: false,
-        error: error.message || 'Failed to get suggestions'
+        error: this.formatErrorMessage(error)
       };
     }
   }
@@ -164,7 +196,7 @@ Provide analysis in JSON format:
       console.error('Gemini analysis error:', error);
       return {
         success: false,
-        error: error.message || 'Failed to analyze usage'
+        error: this.formatErrorMessage(error)
       };
     }
   }
@@ -183,7 +215,7 @@ Provide analysis in JSON format:
     } catch (error) {
       return {
         valid: false,
-        message: error.message || 'Invalid API key'
+        message: this.formatErrorMessage(error)
       };
     }
   }
