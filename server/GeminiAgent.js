@@ -49,7 +49,7 @@ Be concise, helpful, and friendly. If asked about customizations, provide action
 
     try {
       const response = await ai.models.generateContent({
-        model: 'gemini-2.0-flash',
+        model: 'gemini-2.5-flash',
         contents: message,
         config: {
           systemInstruction: systemPrompt
@@ -124,7 +124,7 @@ Provide suggestions in JSON format:
 
     try {
       const response = await ai.models.generateContent({
-        model: 'gemini-2.0-flash',
+        model: 'gemini-2.5-flash',
         contents: prompt,
         config: {
           responseMimeType: 'application/json'
@@ -174,7 +174,7 @@ Provide analysis in JSON format:
 
     try {
       const response = await ai.models.generateContent({
-        model: 'gemini-2.0-flash',
+        model: 'gemini-2.5-flash',
         contents: prompt,
         config: {
           responseMimeType: 'application/json'
@@ -205,7 +205,7 @@ Provide analysis in JSON format:
     try {
       const ai = new GoogleGenAI({ apiKey });
       const response = await ai.models.generateContent({
-        model: 'gemini-2.0-flash',
+        model: 'gemini-2.5-flash',
         contents: 'Say "OK" if you can read this.'
       });
       return {
