@@ -48,12 +48,14 @@ ${JSON.stringify(context, null, 2)}
 Be concise, helpful, and friendly. If asked about customizations, provide actionable suggestions.`;
 
     try {
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: message,
-        config: {
-          systemInstruction: systemPrompt
-        }
+      const response = await this.retryWithBackoff(async () => {
+        return await ai.models.generateContent({
+          model: 'gemini-2.5-flash',
+          contents: message,
+          config: {
+            systemInstruction: systemPrompt
+          }
+        });
       });
 
       return {
@@ -72,9 +74,15 @@ Be concise, helpful, and friendly. If asked about customizations, provide action
 
   formatErrorMessage(error) {
     const message = error.message || '';
+    const status = error.status || 0;
+    
+    // Handle server overload (503)
+    if (status === 503 || message.includes('503') || message.includes('overloaded') || message.includes('UNAVAILABLE')) {
+      return 'The AI service is currently overloaded. Please wait a moment and try again.';
+    }
     
     // Handle quota exceeded errors
-    if (message.includes('429') || message.includes('quota') || message.includes('Quota exceeded')) {
+    if (status === 429 || message.includes('429') || message.includes('quota') || message.includes('Quota exceeded')) {
       return 'The AI service is temporarily busy due to high usage. Please wait a moment and try again.';
     }
     
@@ -84,12 +92,12 @@ Be concise, helpful, and friendly. If asked about customizations, provide action
     }
     
     // Handle invalid API key
-    if (message.includes('401') || message.includes('API key') || message.includes('authentication')) {
+    if (status === 401 || message.includes('401') || message.includes('API key') || message.includes('authentication')) {
       return 'Invalid API key. Please check your API key in the Settings tab.';
     }
     
     // Handle model not found
-    if (message.includes('404') || message.includes('not found') || message.includes('NOT_FOUND')) {
+    if (status === 404 || message.includes('404') || message.includes('not found') || message.includes('NOT_FOUND')) {
       return 'AI model temporarily unavailable. Please try again later.';
     }
     
@@ -100,6 +108,22 @@ Be concise, helpful, and friendly. If asked about customizations, provide action
     
     // Default fallback - provide a clean message
     return 'Unable to get a response from the AI. Please try again.';
+  }
+
+  async retryWithBackoff(fn, maxRetries = 3) {
+    for (let i = 0; i < maxRetries; i++) {
+      try {
+        return await fn();
+      } catch (error) {
+        const status = error.status || 0;
+        if ((status === 503 || status === 429) && i < maxRetries - 1) {
+          const delay = Math.min(1000 * Math.pow(2, i), 8000);
+          await new Promise(resolve => setTimeout(resolve, delay));
+          continue;
+        }
+        throw error;
+      }
+    }
   }
 
   async suggestCustomizations(userId, currentSettings = {}) {
@@ -123,12 +147,14 @@ Provide suggestions in JSON format:
 }`;
 
     try {
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt,
-        config: {
-          responseMimeType: 'application/json'
-        }
+      const response = await this.retryWithBackoff(async () => {
+        return await ai.models.generateContent({
+          model: 'gemini-2.5-flash',
+          contents: prompt,
+          config: {
+            responseMimeType: 'application/json'
+          }
+        });
       });
 
       const text = response.text;
@@ -173,12 +199,14 @@ Provide analysis in JSON format:
 }`;
 
     try {
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: prompt,
-        config: {
-          responseMimeType: 'application/json'
-        }
+      const response = await this.retryWithBackoff(async () => {
+        return await ai.models.generateContent({
+          model: 'gemini-2.5-flash',
+          contents: prompt,
+          config: {
+            responseMimeType: 'application/json'
+          }
+        });
       });
 
       const text = response.text;
