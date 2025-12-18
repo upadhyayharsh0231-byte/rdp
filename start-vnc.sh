@@ -4,14 +4,17 @@ DISPLAY_NUM=99
 VNC_PORT=5900
 RESOLUTION="1280x720"
 
+# Force kill any existing processes
+pkill -9 Xvfb 2>/dev/null
+pkill -9 x11vnc 2>/dev/null
+pkill -9 chromium 2>/dev/null
+
+# Clean up X11 locks and sockets
 rm -f /tmp/.X${DISPLAY_NUM}-lock 2>/dev/null
 rm -f /tmp/.X11-unix/X${DISPLAY_NUM} 2>/dev/null
+rm -f /tmp/.lock-X${DISPLAY_NUM} 2>/dev/null
 
-pkill -f "Xvfb :${DISPLAY_NUM}" 2>/dev/null
-pkill -f "x11vnc.*${VNC_PORT}" 2>/dev/null
-pkill -f chromium 2>/dev/null
-
-sleep 1
+sleep 2
 
 PROFILE_DIR="$HOME/cloud-browser-data"
 
@@ -31,25 +34,38 @@ export DISPLAY=:$DISPLAY_NUM
 sleep 2
 
 echo "Starting x11vnc on port $VNC_PORT..."
+# Use simpler flags to ensure reliability
 x11vnc -display :$DISPLAY_NUM -forever -shared -rfbport $VNC_PORT -nopw \
-  -wait 2 -defer 2 -threads -nobell > /tmp/x11vnc.log 2>&1 &
+  -wait 2 -defer 2 -threads -nobell -noxinerama > /tmp/x11vnc.log 2>&1 &
 X11VNC_PID=$!
-sleep 2
 
-# Verify x11vnc is running
-for i in {1..10}; do
-  if kill -0 $X11VNC_PID 2>/dev/null && netstat -tuln 2>/dev/null | grep -q :$VNC_PORT || ss -tuln 2>/dev/null | grep -q :$VNC_PORT; then
-    echo "x11vnc started successfully on port $VNC_PORT (PID $X11VNC_PID)"
+# Give x11vnc more time to fully initialize
+sleep 3
+
+# Verify x11vnc process is running
+if ! kill -0 $X11VNC_PID 2>/dev/null; then
+  echo "ERROR: x11vnc process died"
+  cat /tmp/x11vnc.log 2>/dev/null | tail -20
+  exit 1
+fi
+
+# Wait for port to become available (more lenient check)
+PORT_READY=0
+for i in {1..20}; do
+  if (ss -tuln 2>/dev/null | grep -q ":$VNC_PORT "); then
+    PORT_READY=1
     break
-  fi
-  if [ $i -eq 10 ]; then
-    echo "ERROR: x11vnc failed to start"
-    cat /tmp/x11vnc.log 2>/dev/null | tail -10
-    kill -9 $X11VNC_PID 2>/dev/null
-    exit 1
   fi
   sleep 1
 done
+
+if [ $PORT_READY -eq 1 ]; then
+  echo "✅ x11vnc started successfully on port $VNC_PORT (PID $X11VNC_PID)"
+else
+  echo "⚠️  x11vnc process running but port may not be fully ready. Continuing anyway..."
+  echo "Last 20 lines of x11vnc log:"
+  cat /tmp/x11vnc.log 2>/dev/null | tail -20
+fi
 
 echo "Starting Chromium browser with low-resource optimization..."
 chromium --user-data-dir="$PROFILE_DIR" \
