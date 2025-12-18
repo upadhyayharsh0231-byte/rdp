@@ -884,7 +884,11 @@
             trackBandwidth: true,
             lowBandwidthMode: false,
             memoryLimit: 512,
-            cpuCoreUsage: 0.9
+            cpuCoreUsage: 0.9,
+            frameUpdateDelay: 33,
+            networkOptimization: true,
+            aggressiveCaching: true,
+            vncPollingInterval: 40
         };
 
         let settings = {...defaultSettings};
@@ -941,7 +945,9 @@
                 'toggle-secure': 'secureConnection',
                 'toggle-clearexit': 'clearOnExit',
                 'toggle-bandwidth': 'trackBandwidth',
-                'toggle-lowbandwidth': 'lowBandwidthMode'
+                'toggle-lowbandwidth': 'lowBandwidthMode',
+                'toggle-netoptim': 'networkOptimization',
+                'toggle-aggcache': 'aggressiveCaching'
             };
 
             // Update optimization sliders
@@ -996,6 +1002,18 @@
                 reconnectRange.value = settings.reconnectAttempts;
                 document.getElementById('reconnect-value').textContent = settings.reconnectAttempts;
             }
+
+            const frameUpdateRange = document.getElementById('range-frameupdate');
+            if (frameUpdateRange) {
+                frameUpdateRange.value = settings.frameUpdateDelay;
+                document.getElementById('frameupdate-value').textContent = settings.frameUpdateDelay + ' ms';
+            }
+
+            const vncPollRange = document.getElementById('range-vncpoll');
+            if (vncPollRange) {
+                vncPollRange.value = settings.vncPollingInterval;
+                document.getElementById('vncpoll-value').textContent = settings.vncPollingInterval + ' ms';
+            }
         }
 
         function openSettings() {
@@ -1040,18 +1058,51 @@
 
         function applyOptimizationProfile(profile) {
             const profiles = {
-                low: { memoryLimit: 256, cpuCoreUsage: 0.5 },
-                medium: { memoryLimit: 512, cpuCoreUsage: 0.9 },
-                high: { memoryLimit: 1024, cpuCoreUsage: 1.5 }
+                minimal: { 
+                    memoryLimit: 256, 
+                    cpuCoreUsage: 0.3,
+                    frameUpdateDelay: 66,
+                    vncPollingInterval: 80,
+                    networkOptimization: true,
+                    aggressiveCaching: true
+                },
+                low: { 
+                    memoryLimit: 256, 
+                    cpuCoreUsage: 0.5,
+                    frameUpdateDelay: 50,
+                    vncPollingInterval: 60,
+                    networkOptimization: true,
+                    aggressiveCaching: true
+                },
+                medium: { 
+                    memoryLimit: 512, 
+                    cpuCoreUsage: 0.9,
+                    frameUpdateDelay: 33,
+                    vncPollingInterval: 40,
+                    networkOptimization: true,
+                    aggressiveCaching: true
+                },
+                high: { 
+                    memoryLimit: 1024, 
+                    cpuCoreUsage: 1.5,
+                    frameUpdateDelay: 16,
+                    vncPollingInterval: 20,
+                    networkOptimization: false,
+                    aggressiveCaching: false
+                }
             };
             
             if (profiles[profile]) {
                 settings.memoryLimit = profiles[profile].memoryLimit;
                 settings.cpuCoreUsage = profiles[profile].cpuCoreUsage;
+                settings.frameUpdateDelay = profiles[profile].frameUpdateDelay;
+                settings.vncPollingInterval = profiles[profile].vncPollingInterval;
+                settings.networkOptimization = profiles[profile].networkOptimization;
+                settings.aggressiveCaching = profiles[profile].aggressiveCaching;
                 saveSettings();
                 updateSettingsUI();
                 applyBrowserOptimizations();
-                alert(`Applied ${profile} resource profile!`);
+                alert(`Applied ${profile.toUpperCase()} resource profile!`);
             }
         }
 
@@ -1254,9 +1305,67 @@
                         <h3>Optimization Profile</h3>
                         <p style="color: #666; font-size: 13px; margin-bottom: 15px;">Quick presets for common use cases</p>
                         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button class="settings-btn" onclick="applyOptimizationProfile('minimal')">⚡ Minimal</button>
                             <button class="settings-btn" onclick="applyOptimizationProfile('low')">💾 Low Resource</button>
                             <button class="settings-btn" onclick="applyOptimizationProfile('medium')">⚖️ Balanced</button>
-                            <button class="settings-btn" onclick="applyOptimizationProfile('high')">⚡ High Performance</button>
+                            <button class="settings-btn" onclick="applyOptimizationProfile('high')">🚀 High Performance</button>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3>Advanced Tuning</h3>
+                        <div class="setting-item">
+                            <div class="setting-info">
+                                <div class="setting-label">Frame Update Delay</div>
+                                <div class="setting-desc">Milliseconds between frame updates (lower = smoother)</div>
+                            </div>
+                            <div class="setting-control">
+                                <div class="range-container">
+                                    <input type="range" id="range-frameupdate" class="setting-range" min="16" max="100" value="33" step="5"
+                                        onchange="updateRangeSetting('frameUpdateDelay', this.value, 'frameupdate-value', ' ms')">
+                                    <span id="frameupdate-value" class="range-value">33 ms</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="setting-item">
+                            <div class="setting-info">
+                                <div class="setting-label">Network Optimization</div>
+                                <div class="setting-desc">Reduce bandwidth usage and optimize streaming</div>
+                            </div>
+                            <div class="setting-control">
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="toggle-netoptim" onchange="updateSetting('networkOptimization', this.checked)">
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="setting-item">
+                            <div class="setting-info">
+                                <div class="setting-label">Aggressive Caching</div>
+                                <div class="setting-desc">Cache more aggressively for faster loads</div>
+                            </div>
+                            <div class="setting-control">
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="toggle-aggcache" onchange="updateSetting('aggressiveCaching', this.checked)">
+                                    <span class="toggle-slider"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="setting-item">
+                            <div class="setting-info">
+                                <div class="setting-label">VNC Polling Interval</div>
+                                <div class="setting-desc">Milliseconds between screen polls (higher = less CPU)</div>
+                            </div>
+                            <div class="setting-control">
+                                <div class="range-container">
+                                    <input type="range" id="range-vncpoll" class="setting-range" min="10" max="100" value="40" step="10"
+                                        onchange="updateRangeSetting('vncPollingInterval', this.value, 'vncpoll-value', ' ms')">
+                                    <span id="vncpoll-value" class="range-value">40 ms</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

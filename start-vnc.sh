@@ -42,7 +42,7 @@ x11vnc -display :$DISPLAY_NUM -forever -shared -rfbport $VNC_PORT -nopw -bg -o /
 
 sleep 2
 
-echo "Starting Chromium browser with permanent profile..."
+echo "Starting Chromium browser with low-resource optimization..."
 chromium --user-data-dir="$PROFILE_DIR" \
   --no-sandbox \
   --disable-dev-shm-usage \
@@ -58,17 +58,18 @@ chromium --user-data-dir="$PROFILE_DIR" \
   --disable-background-networking \
   --disable-component-update \
   --disable-domain-reliability \
+  --disable-hang-monitor \
+  --disable-client-side-phishing-detection \
+  --disable-popup-blocking \
+  --disable-password-manager-ui \
   --no-default-browser-check \
   --no-pings \
-  --single-process-mode \
-  --memory-pressure-off \
   --window-size=1280,720 \
   --no-first-run \
-  --start-maximized \
-  --enable-features=NetworkService,NetworkServiceInProcess \
-  --disable-features=RendererCodeIntegrity,TranslateUI \
+  --disable-first-run-ui \
+  --enable-features=NetworkService,NetworkServiceInProcess,V8CodeCache \
+  --disable-features=RendererCodeIntegrity,TranslateUI,AutofillServerCommunication \
   --disable-session-crashed-bubble \
-  --restore-last-session \
   --bwsi \
   "https://www.google.com" &
 
