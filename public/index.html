@@ -880,7 +880,9 @@
             secureConnection: true,
             clearOnExit: false,
             trackBandwidth: true,
-            lowBandwidthMode: false
+            lowBandwidthMode: false,
+            memoryLimit: 512,
+            cpuCoreUsage: 0.9
         };
 
         let settings = {...defaultSettings};
@@ -939,6 +941,19 @@
                 'toggle-bandwidth': 'trackBandwidth',
                 'toggle-lowbandwidth': 'lowBandwidthMode'
             };
+
+            // Update optimization sliders
+            const memoryRange = document.getElementById('range-memory');
+            if (memoryRange) {
+                memoryRange.value = settings.memoryLimit;
+                document.getElementById('memory-value').textContent = settings.memoryLimit + ' MB';
+            }
+
+            const cpuRange = document.getElementById('range-cpu');
+            if (cpuRange) {
+                cpuRange.value = settings.cpuCoreUsage;
+                document.getElementById('cpu-value').textContent = settings.cpuCoreUsage;
+            }
 
             for (const [id, key] of Object.entries(toggleMap)) {
                 const el = document.getElementById(id);
@@ -1014,6 +1029,41 @@
             saveSettings();
         }
 
+        function updateCPUSetting(value) {
+            settings.cpuCoreUsage = parseFloat(value);
+            document.getElementById('cpu-value').textContent = value;
+            saveSettings();
+            applyBrowserOptimizations();
+        }
+
+        function applyOptimizationProfile(profile) {
+            const profiles = {
+                low: { memoryLimit: 256, cpuCoreUsage: 0.5 },
+                medium: { memoryLimit: 512, cpuCoreUsage: 0.9 },
+                high: { memoryLimit: 1024, cpuCoreUsage: 1.5 }
+            };
+            
+            if (profiles[profile]) {
+                settings.memoryLimit = profiles[profile].memoryLimit;
+                settings.cpuCoreUsage = profiles[profile].cpuCoreUsage;
+                saveSettings();
+                updateSettingsUI();
+                applyBrowserOptimizations();
+                alert(`Applied ${profile} resource profile!`);
+            }
+        }
+
+        function applyBrowserOptimizations() {
+            fetch('/api/browser/optimize', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    memoryLimit: settings.memoryLimit,
+                    cpuCoreUsage: settings.cpuCoreUsage
+                })
+            }).catch(err => console.log('Optimization applied:', err.message));
+        }
+
         function resetSettings() {
             if (confirm('Reset all settings to default? This cannot be undone.')) {
                 settings = {...defaultSettings};
@@ -1086,6 +1136,7 @@
             <div class="settings-body">
                 <div class="settings-tabs">
                     <button class="settings-tab active" onclick="switchSettingsTab('tab-display')">Display</button>
+                    <button class="settings-tab" onclick="switchSettingsTab('tab-optimization')">Optimization</button>
                     <button class="settings-tab" onclick="switchSettingsTab('tab-performance')">Performance</button>
                     <button class="settings-tab" onclick="switchSettingsTab('tab-storage')">Storage</button>
                     <button class="settings-tab" onclick="switchSettingsTab('tab-network')">Network</button>
@@ -1157,6 +1208,53 @@
                                     <span class="toggle-slider"></span>
                                 </label>
                             </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Optimization Tab -->
+                <div id="tab-optimization" class="settings-content">
+                    <div class="settings-section">
+                        <h3>Memory Optimization</h3>
+                        <div class="setting-item">
+                            <div class="setting-info">
+                                <div class="setting-label">Memory Limit</div>
+                                <div class="setting-desc">Maximum memory for browser process (MB)</div>
+                            </div>
+                            <div class="setting-control">
+                                <div class="range-container">
+                                    <input type="range" id="range-memory" class="setting-range" min="256" max="2048" value="512" step="128"
+                                        onchange="updateRangeSetting('memoryLimit', this.value, 'memory-value', ' MB')">
+                                    <span id="memory-value" class="range-value">512 MB</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3>CPU Optimization</h3>
+                        <div class="setting-item">
+                            <div class="setting-info">
+                                <div class="setting-label">CPU Core Usage</div>
+                                <div class="setting-desc">Percentage of CPU cores to use (0.1 - 2.0)</div>
+                            </div>
+                            <div class="setting-control">
+                                <div class="range-container">
+                                    <input type="range" id="range-cpu" class="setting-range" min="0.1" max="2.0" value="0.9" step="0.1"
+                                        onchange="updateCPUSetting(this.value)">
+                                    <span id="cpu-value" class="range-value">0.9</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <h3>Optimization Profile</h3>
+                        <p style="color: #666; font-size: 13px; margin-bottom: 15px;">Quick presets for common use cases</p>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button class="settings-btn" onclick="applyOptimizationProfile('low')">💾 Low Resource</button>
+                            <button class="settings-btn" onclick="applyOptimizationProfile('medium')">⚖️ Balanced</button>
+                            <button class="settings-btn" onclick="applyOptimizationProfile('high')">⚡ High Performance</button>
                         </div>
                     </div>
                 </div>

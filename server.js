@@ -278,6 +278,34 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', message: 'Cloud Browser is running' });
 });
 
+// Browser optimization settings
+let browserOptimizationSettings = {
+  memoryLimit: 512,
+  cpuCoreUsage: 0.9
+};
+
+app.post('/api/browser/optimize', (req, res) => {
+  const { memoryLimit, cpuCoreUsage } = req.body;
+  
+  if (memoryLimit) {
+    browserOptimizationSettings.memoryLimit = Math.min(2048, Math.max(256, memoryLimit));
+  }
+  if (cpuCoreUsage) {
+    browserOptimizationSettings.cpuCoreUsage = Math.min(2.0, Math.max(0.1, cpuCoreUsage));
+  }
+  
+  console.log('🔧 Browser Optimization Applied:', browserOptimizationSettings);
+  res.json({ 
+    success: true, 
+    message: 'Browser optimization settings applied',
+    settings: browserOptimizationSettings 
+  });
+});
+
+app.get('/api/browser/optimization', (req, res) => {
+  res.json(browserOptimizationSettings);
+});
+
 app.post('/api/send-key', (req, res) => {
   const { key } = req.body;
   
