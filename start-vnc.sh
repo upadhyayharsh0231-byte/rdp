@@ -30,50 +30,66 @@ export DISPLAY=:$DISPLAY_NUM
 
 sleep 2
 
-echo "Starting x11vnc on port $VNC_PORT with low-resource optimization..."
-x11vnc -display :$DISPLAY_NUM -forever -shared -rfbport $VNC_PORT -nopw -bg -o /tmp/x11vnc.log \
-  -wait 5 \
-  -defer 5 \
-  -threads \
-  -nobell \
-  -noxinerama \
-  -solid \
-  -cpumax 50
-
+echo "Starting x11vnc on port $VNC_PORT..."
+x11vnc -display :$DISPLAY_NUM -forever -shared -rfbport $VNC_PORT -nopw \
+  -wait 2 -defer 2 -threads -nobell > /tmp/x11vnc.log 2>&1 &
+X11VNC_PID=$!
 sleep 2
+
+# Verify x11vnc is running
+for i in {1..10}; do
+  if kill -0 $X11VNC_PID 2>/dev/null && netstat -tuln 2>/dev/null | grep -q :$VNC_PORT || ss -tuln 2>/dev/null | grep -q :$VNC_PORT; then
+    echo "x11vnc started successfully on port $VNC_PORT (PID $X11VNC_PID)"
+    break
+  fi
+  if [ $i -eq 10 ]; then
+    echo "ERROR: x11vnc failed to start"
+    cat /tmp/x11vnc.log 2>/dev/null | tail -10
+    kill -9 $X11VNC_PID 2>/dev/null
+    exit 1
+  fi
+  sleep 1
+done
 
 echo "Starting Chromium browser with low-resource optimization..."
 chromium --user-data-dir="$PROFILE_DIR" \
   --no-sandbox \
   --disable-dev-shm-usage \
   --disable-gpu \
-  --disable-software-rasterizer \
   --disable-extensions \
   --disable-sync \
   --disable-breakpad \
-  --disable-component-extensions-with-background-pages \
   --disable-default-apps \
   --disable-plugins \
   --disable-preconnect \
   --disable-background-networking \
   --disable-component-update \
-  --disable-domain-reliability \
   --disable-hang-monitor \
   --disable-client-side-phishing-detection \
-  --disable-popup-blocking \
-  --disable-password-manager-ui \
   --no-default-browser-check \
   --no-pings \
   --window-size=1280,720 \
   --no-first-run \
   --disable-first-run-ui \
   --enable-features=NetworkService,NetworkServiceInProcess,V8CodeCache \
-  --disable-features=RendererCodeIntegrity,TranslateUI,AutofillServerCommunication \
+  --disable-features=RendererCodeIntegrity,TranslateUI \
   --disable-session-crashed-bubble \
-  --bwsi \
   "https://www.google.com" &
+CHROMIUM_PID=$!
+echo "Chromium started with PID $CHROMIUM_PID"
 
 echo "VNC server ready on port $VNC_PORT"
 echo "Display: $DISPLAY"
 
-wait
+# Keep services running
+while kill -0 $X11VNC_PID 2>/dev/null || kill -0 $CHROMIUM_PID 2>/dev/null; do
+  sleep 60
+  # Restart x11vnc if it crashed
+  if ! kill -0 $X11VNC_PID 2>/dev/null; then
+    echo "x11vnc crashed, restarting..."
+    x11vnc -display :$DISPLAY_NUM -forever -shared -rfbport $VNC_PORT -nopw \
+      -wait 2 -defer 2 -threads -nobell > /tmp/x11vnc.log 2>&1 &
+    X11VNC_PID=$!
+    sleep 2
+  fi
+done
