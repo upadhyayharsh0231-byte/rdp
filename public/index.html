@@ -717,8 +717,9 @@
                     <button class="btn btn-secondary" onclick="toggleAutoScroll()" id="auto-scroll-btn" style="margin-left: 10px;">Keep Scrolling ⬇️</button>
                 </div>
                 <div class="quality-selector">
+                    <button class="quality-option active" onclick="setQuality('ultra')" title="Minimal resources - ultra fast">🔥 Ultra</button>
                     <button class="quality-option" onclick="setQuality('low')" title="Lowest bandwidth usage">💾 Low</button>
-                    <button class="quality-option active" onclick="setQuality('medium')" title="Balanced quality and bandwidth">⚖️ Balanced</button>
+                    <button class="quality-option" onclick="setQuality('medium')" title="Balanced quality and bandwidth">⚖️ Balanced</button>
                     <button class="quality-option" onclick="setQuality('high')" title="Best quality, highest bandwidth">🎨 High</button>
                 </div>
             </div>
@@ -729,14 +730,15 @@
     <script>
         let connected = false;
         let scrollingMode = false;
-        let currentQuality = 'medium';
+        let currentQuality = 'low';
         let autoScrollInterval = null;
         let autoScrolling = false;
         
         const qualitySettings = {
+            ultra: { quality: 1, compression: 9, label: '🔥 Ultra Low' },
             low: { quality: 2, compression: 9, label: '💾 Low Bandwidth' },
-            medium: { quality: 6, compression: 6, label: '⚖️ Balanced' },
-            high: { quality: 9, compression: 0, label: '🎨 High Quality' }
+            medium: { quality: 4, compression: 8, label: '⚖️ Balanced' },
+            high: { quality: 6, compression: 5, label: '🎨 High Quality' }
         };
 
         function setQuality(level) {
@@ -865,7 +867,7 @@
         const defaultSettings = {
             theme: 'purple',
             autoConnect: true,
-            defaultQuality: 'medium',
+            defaultQuality: 'low',
             autoSaveEnabled: true,
             autoSaveInterval: 5,
             cacheEnabled: true,

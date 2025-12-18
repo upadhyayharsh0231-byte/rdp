@@ -30,11 +30,15 @@ export DISPLAY=:$DISPLAY_NUM
 
 sleep 2
 
-echo "Starting x11vnc on port $VNC_PORT with optimized settings..."
+echo "Starting x11vnc on port $VNC_PORT with low-resource optimization..."
 x11vnc -display :$DISPLAY_NUM -forever -shared -rfbport $VNC_PORT -nopw -bg -o /tmp/x11vnc.log \
-  -wait 10 \
-  -defer 10 \
-  -threads
+  -wait 5 \
+  -defer 5 \
+  -threads \
+  -nobell \
+  -noxinerama \
+  -solid \
+  -cpumax 50
 
 sleep 2
 
@@ -43,13 +47,29 @@ chromium --user-data-dir="$PROFILE_DIR" \
   --no-sandbox \
   --disable-dev-shm-usage \
   --disable-gpu \
+  --disable-software-rasterizer \
+  --disable-extensions \
+  --disable-sync \
+  --disable-breakpad \
+  --disable-component-extensions-with-background-pages \
+  --disable-default-apps \
+  --disable-plugins \
+  --disable-preconnect \
+  --disable-background-networking \
+  --disable-component-update \
+  --disable-domain-reliability \
+  --no-default-browser-check \
+  --no-pings \
+  --single-process-mode \
+  --memory-pressure-off \
   --window-size=1280,720 \
   --no-first-run \
   --start-maximized \
   --enable-features=NetworkService,NetworkServiceInProcess \
-  --disable-features=RendererCodeIntegrity \
+  --disable-features=RendererCodeIntegrity,TranslateUI \
   --disable-session-crashed-bubble \
   --restore-last-session \
+  --bwsi \
   "https://www.google.com" &
 
 echo "VNC server ready on port $VNC_PORT"
