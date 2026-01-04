@@ -1,3 +1,22 @@
+/**
+ * Cloud Browser Server
+ * 
+ * Vercel Web Analytics Integration:
+ * This application includes Vercel Web Analytics to track page views and custom events.
+ * Analytics is initialized client-side via the analytics.js script loaded on all pages.
+ * 
+ * To enable analytics:
+ * 1. Deploy this application to Vercel (https://vercel.com)
+ * 2. Enable Web Analytics in the Vercel Dashboard (Project > Analytics > Enable)
+ * 3. Analytics data will be available in the Analytics tab of your project dashboard
+ * 
+ * Custom Events:
+ * Track application-specific interactions using:
+ *   window.trackAnalyticsEvent('event_name', { 'property': 'value' })
+ * 
+ * More info: https://vercel.com/docs/analytics
+ */
+
 const express = require('express');
 const http = require('http');
 const path = require('path');
