@@ -1,0 +1,24 @@
+{
+  "name": "cloud-browser",
+  "version": 2,
+  "public": false,
+  "builds": [
+    {
+      "src": "server.js",
+      "use": "@vercel/node"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "server.js"
+    }
+  ],
+  "env": {
+    "PORT": "5000"
+  },
+  "analyticsConfig": {
+    "enabled": true,
+    "description": "Vercel Web Analytics tracks page views, custom events, and user interactions for the Cloud Browser application"
+  }
+}

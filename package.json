@@ -16,6 +16,7 @@
     "@neondatabase/serverless": "^1.0.2",
     "@octokit/rest": "^22.0.1",
     "@replit/object-storage": "^1.0.0",
+    "@vercel/analytics": "^1.6.1",
     "archiver": "^7.0.1",
     "better-sqlite3": "^12.4.1",
     "drizzle-kit": "^0.31.6",
